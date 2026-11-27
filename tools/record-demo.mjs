@@ -1,0 +1,213 @@
+// Запись демо-ролика в MP4 1080×1920 (9:16) из headless Chrome — без звука.
+// Нужно: Chrome или Edge, ffmpeg в PATH. Свой dev-сервер Vite скрипт поднимает сам (порт 5199).
+// Запуск: node tools/record-demo.mjs [параметры] [имя]
+//   по умолчанию параметры ?demo&iq&shape=cat, имя iq-cat
+// Выход: store/videos/<имя>-clean.mp4 (без надписей) и <имя>-ru.mp4 / <имя>-en.mp4 (с надписями «на монтаже»).
+// Надписи рисуются отдельно (Chrome → прозрачный PNG) и накладываются ffmpeg — в игру не попадают.
+import { spawn, execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'vite';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const VITE_PORT = 5199;
+const URL_ = `http://127.0.0.1:${VITE_PORT}/` + (process.argv[2] || '?demo&iq&shape=cat');
+const NAME = process.argv[3] || 'iq-cat';
+const OUT = path.join(ROOT, 'store', 'videos');
+const W = 390; // CSS-ширина «телефона»
+const H = Math.round((W * 16) / 9); // 693 → 9:16
+const SCALE = 1080 / W; // кадр 1080×1920
+const FPS = 30;
+const PORT = 9333;
+const BROWSERS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'];
+
+// надписи: пока идёт игра — «крючок», после проигрыша — призыв
+const TEXTS = {
+  ru: { hook: ['ТЕСТ ДЛЯ МОЗГА 🧠', '99% не пройдут'], end: ['А ТЫ СМОЖЕШЬ? 👇', 'пиши IQ в комменты'] },
+  en: { hook: ['BRAIN TEST 🧠', '99% can’t finish this'], end: ['CAN YOU DO IT? 👇', 'drop your IQ below'] },
+};
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function cdp(wsUrl) {
+  const ws = new WebSocket(wsUrl);
+  let id = 0;
+  const pending = new Map();
+  const handlers = new Map();
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.id && pending.has(m.id)) {
+      const { res, rej } = pending.get(m.id);
+      pending.delete(m.id);
+      m.error ? rej(new Error(m.error.message)) : res(m.result);
+    } else if (m.method) for (const f of handlers.get(m.method) || []) f(m.params);
+  };
+  await new Promise((r, j) => {
+    ws.onopen = r;
+    ws.onerror = j;
+  });
+  return {
+    send: (method, params = {}) =>
+      new Promise((res, rej) => {
+        const i = ++id;
+        pending.set(i, { res, rej });
+        ws.send(JSON.stringify({ id: i, method, params }));
+      }),
+    on: (m, f) => handlers.set(m, [...(handlers.get(m) || []), f]),
+    close: () => ws.close(),
+  };
+}
+
+async function pageTarget() {
+  for (let i = 0; i < 50; i++) {
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
+      const p = list.find((t) => t.type === 'page');
+      if (p) return p.webSocketDebuggerUrl;
+    } catch {
+      /* браузер ещё стартует */
+    }
+    await sleep(200);
+  }
+  throw new Error('браузер не ответил');
+}
+
+const evaluate = async (c, expr) => (await c.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })).result.value;
+
+// один дубль: кадры + момент проигрыша; null, если игрок случайно выиграл
+async function take(c, dir) {
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir, { recursive: true });
+  await c.send('Page.navigate', { url: URL_ });
+  // dev-сервер отдаёт модули по одному — первый заход без кэша бывает долгим
+  let ready = false;
+  for (let i = 0; i < 100 && !ready; i++) {
+    await sleep(200);
+    ready = await evaluate(c, `!!document.querySelector('.demo-catch')`).catch(() => false);
+  }
+  if (!ready) {
+    const what = await evaluate(c, `location.href + ' | ' + document.title + ' | ' + document.body?.innerText.slice(0, 160)`).catch((e) => e.message);
+    throw new Error(`демо не загрузилось: ${URL_} — открыто: ${what}`);
+  }
+  await sleep(800); // шрифты и первый кадр
+  const frames = [];
+  c.on('Page.screencastFrame', (p) => {
+    if (dir !== take.dir) return c.send('Page.screencastFrameAck', { sessionId: p.sessionId });
+    const f = path.join(dir, `f${String(frames.length).padStart(5, '0')}.jpg`);
+    fs.writeFileSync(f, Buffer.from(p.data, 'base64'));
+    frames.push({ f, t: p.metadata.timestamp });
+    c.send('Page.screencastFrameAck', { sessionId: p.sessionId });
+  });
+  take.dir = dir;
+  await c.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 1080, maxHeight: 1920, everyNthFrame: 1 });
+  await sleep(1200); // секунда «до» — поле и IQ 100
+  await evaluate(c, `document.querySelector('.demo-catch').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`);
+  let death = 0;
+  const t0 = Date.now();
+  while (Date.now() - t0 < 60000) {
+    const [dead, won] = await evaluate(c, `[document.body.classList.contains('iq-dead'), !document.getElementById('finale').hidden]`);
+    if (dead) {
+      death = Date.now() / 1000;
+      break;
+    }
+    if (won) break;
+    await sleep(80);
+  }
+  await sleep(3200); // после краха — подержать 💀
+  await c.send('Page.stopScreencast');
+  take.dir = null;
+  return death ? { frames, death } : null;
+}
+
+// прозрачная картинка 1080×1920 с белым текстом (обводка, тень) в полосе над полем
+async function caption(c, lines, file) {
+  const html = `<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:transparent">
+<div style="position:fixed;left:0;right:0;top:${Math.round(H * 0.145)}px;text-align:center;font-family:Impact,'Arial Black',sans-serif;color:#fff;
+ -webkit-text-stroke:6px #000;paint-order:stroke fill;text-shadow:0 3px 8px rgba(0,0,0,.45);line-height:1.12;letter-spacing:.5px">
+ <div style="font-size:34px">${lines[0]}</div><div style="font-size:23px;margin-top:6px">${lines[1]}</div></div></body></html>`;
+  await c.send('Page.navigate', { url: 'data:text/html;charset=utf-8,' + encodeURIComponent(html) });
+  await sleep(600);
+  // переход на data: сбрасывает эмуляцию «телефона» — ставим заново, иначе текст выйдет мелким
+  await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: SCALE, mobile: true, screenWidth: W, screenHeight: H });
+  await c.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
+  await sleep(300);
+  const { data } = await c.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: W, height: H, scale: 1 } }); // × масштаб устройства = 1080×1920
+  const png = Buffer.from(data, 'base64');
+  const size = [png.readUInt32BE(16), png.readUInt32BE(20)];
+  if (Math.abs(size[0] - 1080) > 2) throw new Error(`надпись ${size.join('×')} вместо 1080×1920`);
+  fs.writeFileSync(file, png);
+}
+
+function ffmpeg(args) {
+  execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: 'inherit' });
+}
+
+async function main() {
+  const browser = BROWSERS.find((b) => fs.existsSync(b));
+  if (!browser) throw new Error('нет Chrome/Edge');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'strelki-rec-'));
+  const vite = await createServer({ root: ROOT, logLevel: 'error', server: { host: '127.0.0.1', port: VITE_PORT, strictPort: true } });
+  await vite.listen();
+  const proc = spawn(browser, [
+    '--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${path.join(tmp, 'profile')}`,
+    `--window-size=${W},${H}`, '--hide-scrollbars', '--mute-audio', '--lang=ru', '--autoplay-policy=no-user-gesture-required', 'about:blank',
+  ], { stdio: 'ignore' });
+  try {
+    const c = await cdp(await pageTarget());
+    await c.send('Page.enable');
+    await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: SCALE, mobile: true, screenWidth: W, screenHeight: H });
+
+    let shot = null;
+    for (let i = 1; i <= 4 && !shot; i++) {
+      console.log(`дубль ${i}…`);
+      shot = await take(c, path.join(tmp, `take${i}`));
+      if (!shot) console.log('  игрок случайно прошёл уровень — переснимаю');
+    }
+    if (!shot) throw new Error('за 4 дубля проигрыша не вышло — возьми уровень побольше (?demo=N)');
+    const { frames, death } = shot;
+    const start = frames[0].t;
+    const dur = frames[frames.length - 1].t - start;
+    console.log(`кадров ${frames.length} за ${dur.toFixed(1)} с (≈${(frames.length / dur).toFixed(0)} fps), крах на ${(death - start).toFixed(1)} с`);
+
+    // кадры с настоящими интервалами → ровные 30 fps
+    const list = path.join(tmp, 'list.txt');
+    const rows = ['ffconcat version 1.0'];
+    frames.forEach((fr, i) => {
+      const next = frames[i + 1] ? frames[i + 1].t : fr.t + 1 / FPS;
+      rows.push(`file '${fr.f.replace(/\\/g, '/')}'`, `duration ${(next - fr.t).toFixed(4)}`);
+    });
+    rows.push(`file '${frames[frames.length - 1].f.replace(/\\/g, '/')}'`);
+    fs.writeFileSync(list, rows.join('\n'));
+    fs.mkdirSync(OUT, { recursive: true });
+    const clean = path.join(OUT, `${NAME}-clean.mp4`);
+    ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-vf', `fps=${FPS},scale=1080:1920:flags=lanczos,format=yuv420p`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart', clean]);
+    console.log('→', path.relative(ROOT, clean));
+
+    // надписи «на монтаже»: крючок до краха, призыв после
+    const cut = (death - start + 0.35).toFixed(2);
+    for (const [lang, tx] of Object.entries(TEXTS)) {
+      const hook = path.join(tmp, `${lang}-hook.png`);
+      const end = path.join(tmp, `${lang}-end.png`);
+      await caption(c, tx.hook, hook);
+      await caption(c, tx.end, end);
+      const out = path.join(OUT, `${NAME}-${lang}.mp4`);
+      ffmpeg(['-i', clean, '-i', hook, '-i', end, '-filter_complex',
+        `[0][1]overlay=0:0:enable='lt(t,${cut})'[a];[a][2]overlay=0:0:enable='gte(t,${cut})',format=yuv420p`,
+        '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart', out]);
+      console.log('→', path.relative(ROOT, out));
+    }
+    c.close();
+  } finally {
+    proc.kill();
+    await vite.close();
+    await sleep(500);
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+
+main().catch((e) => {
+  console.error('ошибка:', e.message);
+  process.exit(1);
+});

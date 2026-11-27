@@ -19,3 +19,6 @@ store/play-upload-v2/
 
 # конфиг Firebase (ключ API) — не в публичный репозиторий; копия — в консоли Firebase
 android/app/google-services.json
+
+# ролики (генерируются tools/record-demo.mjs)
+store/videos/
