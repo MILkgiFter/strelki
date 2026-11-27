@@ -1,0 +1,135 @@
+// Ролик «IQ-шкала» (?demo=N&iq): «игрок» решает уровень, палец ходит по стрелкам.
+// Верная стрелка — IQ растёт; ближе к концу игрок тупит: палец зависает над запертой стрелкой,
+// тап — красная вспышка, IQ падает. На третьей ошибке жизни кончаются — экран краснеет, IQ рушится, 💀.
+// Все числа и цвета — DEMO.iq в config.js.
+import { DEMO } from './config.js';
+import { pieces, isFree, cellXY } from './level.js';
+import { view } from './render.js';
+
+const C = DEMO.iq;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const rnd = ([a, b]) => a + Math.random() * (b - a);
+
+export function initIq(st, tap) {
+  const add = (cls, html = '') => {
+    const el = document.createElement('div');
+    el.className = 'demo-ui ' + cls;
+    el.innerHTML = html;
+    document.body.appendChild(el);
+    return el;
+  };
+  const flash = add('iq-flash');
+  const meter = add('iq-meter', '<div class="iq-num">IQ <b>100</b><span class="iq-skull">💀</span></div><div class="iq-bar"><i></i></div>');
+  const hand = add('demo-hand', '<div class="demo-ring"></div><div class="demo-finger">👆</div>');
+  const num = meter.querySelector('b');
+  const fill = meter.querySelector('i');
+  const label = meter.querySelector('.iq-num');
+  const root = document.documentElement.style;
+  root.setProperty('--iq-flash', C.flashColor);
+
+  let iq = C.start; // цель
+  let shown = C.start; // плавно догоняет цель
+  let speed = C.tween;
+  const color = (v) => (v >= C.goodFrom ? C.good : v >= C.okFrom ? C.ok : C.bad);
+  (function frame() {
+    shown += (iq - shown) * speed;
+    if (Math.abs(iq - shown) < 0.5) shown = iq;
+    const v = Math.round(shown);
+    num.textContent = v;
+    fill.style.width = `${Math.max(0, Math.min(1, v / C.max)) * 100}%`;
+    fill.style.background = color(v);
+    label.style.color = color(v);
+    requestAnimationFrame(frame);
+  })();
+
+  const pop = (el, cls) => {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  };
+
+  // экранная точка середины змейки (как палец обучения)
+  function point(p) {
+    const L = view(window.innerWidth, window.innerHeight, st);
+    const mid = p.cells[Math.min(p.cells.length - 1, Math.max(1, Math.floor(p.cells.length / 2)))];
+    const [x, y] = cellXY(mid, st.w);
+    return [L.x + (x + 0.5) * L.cell, L.y + (y + 0.5) * L.cell];
+  }
+  let at = null; // клетка, где сейчас палец
+  function pick(blocked) {
+    const list = pieces(st.grid).filter((p) => !st.bumps.has(p.id) && isFree(st.grid, st.w, st.h, p) !== blocked);
+    if (!list.length) return null;
+    if (!at) return list[Math.floor(Math.random() * list.length)];
+    const near = list
+      .map((p) => {
+        const [x, y] = cellXY(p.head, st.w);
+        return { p, d: (x - at[0]) ** 2 + (y - at[1]) ** 2 };
+      })
+      .sort((a, b) => a.d - b.d)
+      .slice(0, DEMO.near);
+    return near[Math.floor(Math.random() * near.length)].p;
+  }
+  async function moveTo(p, ms) {
+    const [x, y] = point(p);
+    hand.style.transitionDuration = `${Math.min(ms * 0.6, C.moveMaxMs)}ms`;
+    hand.style.transform = `translate(${x}px, ${y}px)`;
+    hand.classList.add('on');
+    at = cellXY(p.head, st.w);
+    await sleep(ms);
+  }
+
+  function reset() {
+    iq = shown = C.start;
+    speed = C.tween;
+    at = null;
+    document.body.classList.remove('iq-dead');
+    hand.classList.remove('on');
+    hand.style.transitionDuration = '0ms';
+    hand.style.transform = `translate(${window.innerWidth / 2}px, ${window.innerHeight + 80}px)`;
+  }
+
+  async function run(job) {
+    const total = st.list.length;
+    const gain = (C.peak - C.start) / Math.max(1, total * C.mistakesAt[C.mistakesAt.length - 1]);
+    let removed = 0;
+    let k = 0; // номер следующей ошибки
+    while (!job.cancel && !st.over) {
+      const due = k < C.mistakesAt.length && removed >= C.mistakesAt[k] * total;
+      let p = due ? pick(true) : null;
+      const mistake = !!p;
+      if (!p) p = pick(false);
+      if (!p) {
+        await sleep(100); // всё улетает — ждём победу
+        continue;
+      }
+      // перед ошибкой палец медленно ползёт и зависает — «тупит»
+      await moveTo(p, mistake ? C.hesitateMs : rnd(C.stepMs));
+      if (job.cancel) return;
+      const lives = st.lives;
+      tap(p);
+      pop(hand, 'tap');
+      if (st.lives < lives) {
+        k++;
+        iq = Math.max(C.deathIq, iq - C.drop);
+        pop(flash, 'go');
+        pop(meter, 'shake');
+        if (st.lives <= 0) {
+          await sleep(C.deathDelayMs);
+          speed = C.deathTween;
+          iq = C.deathIq;
+          document.body.classList.add('iq-dead');
+          hand.classList.remove('on');
+          return;
+        }
+        await sleep(C.afterMistakeMs);
+      } else {
+        removed++;
+        iq += gain;
+        pop(meter, 'up');
+      }
+    }
+  }
+
+  reset();
+  return { reset, run };
+}

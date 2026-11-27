@@ -1,11 +1,17 @@
 // Демо-режим для записи роликов: адрес ?demo или ?demo=N (начать с уровня N).
 // Интерфейс скрыт, уровень проходится сам в ровном темпе «волной» от стрелки к соседней,
 // в конце собирается картинка с названием. Прогресс игрока не сохраняется (как в админке).
+// &shape=cat — та же сложность уровня N, но с выбранной картинкой. &iq — ролик «IQ-шкала» (demo-iq.js).
 // Управление: тап или пробел — старт / пауза / дальше; → или N — следующий уровень, ← — предыдущий, R — заново.
+// В режиме &iq паузы нет, тап после конца — тот же уровень заново.
 import { DEMO } from './config.js';
-import { pieces, isFree, cellXY } from './level.js';
+import { pieces, isFree, cellXY, shapeById } from './level.js';
+import { initIq } from './demo-iq.js';
 
 export function initDemo({ st, startLevel, tap }) {
+  const q = new URLSearchParams(location.search);
+  const shape = shapeById(q.get('shape')) || null;
+  const iq = q.has('iq') ? initIq(st, tap) : null;
   document.body.classList.add('demo');
   const catcher = document.createElement('div');
   catcher.className = 'demo-catch';
@@ -16,11 +22,15 @@ export function initDemo({ st, startLevel, tap }) {
   let acc = 0;
   let last = 0;
   let prev = null; // клетка последней выпущенной стрелки
+  let job = { cancel: false }; // сценарий IQ, который идёт сейчас
 
   const go = (n) => {
-    startLevel(Math.max(1, n));
+    job.cancel = true;
+    // картинка на выбор: уровень как событие недели — генератор берёт фигуру, прогресс не трогается
+    startLevel(Math.max(1, n), false, shape ? { shape } : null);
     mode = 'ready';
     prev = null;
+    iq?.reset();
   };
 
   // следующая стрелка: одна из ближайших свободных к прошлой — поле очищается волной, а не вразброс
@@ -68,6 +78,16 @@ export function initDemo({ st, startLevel, tap }) {
   }
 
   function main() {
+    if (iq) {
+      if (mode === 'ready') {
+        mode = 'play';
+        const my = (job = { cancel: false });
+        iq.run(my).then(() => {
+          if (!my.cancel) mode = 'done';
+        });
+      } else if (mode === 'done') go(st.level);
+      return;
+    }
     if (mode === 'ready' || mode === 'pause') play();
     else if (mode === 'play') mode = 'pause';
     else go(st.level + 1);
@@ -87,6 +107,6 @@ export function initDemo({ st, startLevel, tap }) {
     e.preventDefault();
   });
 
-  const n = Number(new URLSearchParams(location.search).get('demo'));
-  go(Number.isFinite(n) && n > 0 ? n : DEMO.start);
+  const n = Number(q.get('demo'));
+  go(Number.isFinite(n) && n > 0 ? n : iq ? DEMO.iq.level : DEMO.start);
 }

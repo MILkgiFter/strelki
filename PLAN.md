@@ -24,7 +24,7 @@
 - Иначе — `/polish` или долги ниже сверху вниз.
 
 ## Ключевые факты
-- Стек и команды — в `CLAUDE.md`. Админка: `?admin=1` (переход, «Решить», «Прогон» 1–200, пульт звуков 🎧; прогресс игрока не сохраняет). Демо для роликов: `?demo[=N]` (`src/demo.js`, тап — старт/пауза/дальше).
+- Стек и команды — в `CLAUDE.md`. Админка: `?admin=1` (переход, «Решить», «Прогон» 1–200, пульт звуков 🎧; прогресс игрока не сохраняет). Демо для роликов: `?demo[=N][&shape=id][&iq]` (`src/demo.js`, `src/demo-iq.js`; ролик «IQ-шкала» — `store/VIDEO-IQ.md`).
 - Play: https://play.google.com/store/apps/details?id=io.github.milkgifter.strelki · сайт https://milkgifter.github.io/strelki/ · репозиторий github.com/MILkgiFter/strelki (Pages деплоится из main через Actions) · политика https://milkgifter.github.io/strelki/privacy.html
 - Android: Capacitor 8.6, appId `io.github.milkgifter.strelki`, проект `android/`. Версия — в `android/app/build.gradle` (последняя: 1.0.7 / код 7). Релиз: `.\tools\build-release.ps1` — пароль ключа вводит пользователь. Ключ `android/upload-key.jks` и `android/app/google-services.json` вне git. Gradle запускается только из терминала пользователя (в песочнице агента Java не работает).
 - Реклама AdMob: приложение `ca-app-pub-7222055770291725~5642118498`, `ADS.testing: false` (настоящая реклама; свои объявления не нажимать). Правила показа — SPEC §8.
