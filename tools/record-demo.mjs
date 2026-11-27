@@ -2,6 +2,7 @@
 // Нужно: Chrome или Edge, ffmpeg в PATH. Свой dev-сервер Vite скрипт поднимает сам (порт 5199).
 // Запуск: node tools/record-demo.mjs [параметры] [имя]
 //   по умолчанию параметры ?demo&iq&shape=cat, имя iq-cat
+// Только надписи (без перезаписи игры, на готовом <имя>-clean.mp4): node tools/record-demo.mjs --captions [имя]
 // Выход: store/videos/<имя>-clean.mp4 (без надписей) и <имя>-ru.mp4 / <имя>-en.mp4 (с надписями «на монтаже»).
 // Надписи рисуются отдельно (Chrome → прозрачный PNG) и накладываются ffmpeg — в игру не попадают.
 import { spawn, execFileSync } from 'node:child_process';
@@ -13,7 +14,8 @@ import { createServer } from 'vite';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VITE_PORT = 5199;
-const URL_ = `http://127.0.0.1:${VITE_PORT}/` + (process.argv[2] || '?demo&iq&shape=cat');
+const ONLY_CAPTIONS = process.argv[2] === '--captions';
+const URL_ = `http://127.0.0.1:${VITE_PORT}/` + ((!ONLY_CAPTIONS && process.argv[2]) || '?demo&iq&shape=cat');
 const NAME = process.argv[3] || 'iq-cat';
 const OUT = path.join(ROOT, 'store', 'videos');
 const W = 390; // CSS-ширина «телефона»
@@ -121,12 +123,13 @@ async function take(c, dir) {
   return death ? { frames, death } : null;
 }
 
-// прозрачная картинка 1080×1920 с белым текстом (обводка, тень) в полосе над полем
+// прозрачная картинка 1080×1920: белый текст на тёмной скруглённой плашке в полосе над полем
 async function caption(c, lines, file) {
   const html = `<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:transparent">
-<div style="position:fixed;left:0;right:0;top:${Math.round(H * 0.145)}px;text-align:center;font-family:Impact,'Arial Black',sans-serif;color:#fff;
- -webkit-text-stroke:6px #000;paint-order:stroke fill;text-shadow:0 3px 8px rgba(0,0,0,.45);line-height:1.12;letter-spacing:.5px">
- <div style="font-size:34px">${lines[0]}</div><div style="font-size:23px;margin-top:6px">${lines[1]}</div></div></body></html>`;
+<div style="position:fixed;left:0;right:0;top:${Math.round(H * 0.14)}px;text-align:center">
+ <div style="display:inline-block;max-width:88%;padding:9px 18px 11px;border-radius:16px;background:rgba(14,14,22,.82);box-shadow:0 4px 14px rgba(0,0,0,.25);
+  font-family:'Segoe UI Black','Arial Black',Impact,sans-serif;font-weight:900;color:#fff;line-height:1.15;letter-spacing:.3px">
+  <div style="font-size:29px">${lines[0]}</div><div style="font-size:19px;margin-top:3px;opacity:.88">${lines[1]}</div></div></div></body></html>`;
   await c.send('Page.navigate', { url: 'data:text/html;charset=utf-8,' + encodeURIComponent(html) });
   await sleep(600);
   // переход на data: сбрасывает эмуляцию «телефона» — ставим заново, иначе текст выйдет мелким
@@ -144,16 +147,56 @@ function ffmpeg(args) {
   execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: 'inherit' });
 }
 
-async function main() {
-  const browser = BROWSERS.find((b) => fs.existsSync(b));
-  if (!browser) throw new Error('нет Chrome/Edge');
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'strelki-rec-'));
-  const vite = await createServer({ root: ROOT, logLevel: 'error', server: { host: '127.0.0.1', port: VITE_PORT, strictPort: true } });
-  await vite.listen();
-  const proc = spawn(browser, [
+// надписи «на монтаже»: крючок до краха (cut, с), призыв после
+async function captions(c, tmp, cut) {
+  const clean = path.join(OUT, `${NAME}-clean.mp4`);
+  for (const [lang, tx] of Object.entries(TEXTS)) {
+    const hook = path.join(tmp, `${lang}-hook.png`);
+    const end = path.join(tmp, `${lang}-end.png`);
+    await caption(c, tx.hook, hook);
+    await caption(c, tx.end, end);
+    const out = path.join(OUT, `${NAME}-${lang}.mp4`);
+    ffmpeg(['-i', clean, '-i', hook, '-i', end, '-filter_complex',
+      `[0][1]overlay=0:0:enable='lt(t,${cut})'[a];[a][2]overlay=0:0:enable='gte(t,${cut})',format=yuv420p`,
+      '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart', out]);
+    console.log('→', path.relative(ROOT, out));
+  }
+}
+
+function launch(browser, tmp) {
+  return spawn(browser, [
     '--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${path.join(tmp, 'profile')}`,
     `--window-size=${W},${H}`, '--hide-scrollbars', '--mute-audio', '--lang=ru', '--autoplay-policy=no-user-gesture-required', 'about:blank',
   ], { stdio: 'ignore' });
+}
+
+// только перенакрыть надписи на готовое <имя>-clean.mp4 (момент смены — из <имя>.json)
+async function captionsOnly(browser) {
+  const meta = path.join(OUT, `${NAME}.json`);
+  if (!fs.existsSync(meta)) throw new Error(`нет ${path.relative(ROOT, meta)} — сначала запиши ролик целиком`);
+  const { cut } = JSON.parse(fs.readFileSync(meta, 'utf8'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'strelki-cap-'));
+  const proc = launch(browser, tmp);
+  try {
+    const c = await cdp(await pageTarget());
+    await c.send('Page.enable');
+    await captions(c, tmp, cut);
+    c.close();
+  } finally {
+    proc.kill();
+    await sleep(500);
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+
+async function main() {
+  const browser = BROWSERS.find((b) => fs.existsSync(b));
+  if (!browser) throw new Error('нет Chrome/Edge');
+  if (ONLY_CAPTIONS) return captionsOnly(browser);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'strelki-rec-'));
+  const vite = await createServer({ root: ROOT, logLevel: 'error', server: { host: '127.0.0.1', port: VITE_PORT, strictPort: true } });
+  await vite.listen();
+  const proc = launch(browser, tmp);
   try {
     const c = await cdp(await pageTarget());
     await c.send('Page.enable');
@@ -185,19 +228,9 @@ async function main() {
     ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-vf', `fps=${FPS},scale=1080:1920:flags=lanczos,format=yuv420p`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart', clean]);
     console.log('→', path.relative(ROOT, clean));
 
-    // надписи «на монтаже»: крючок до краха, призыв после
-    const cut = (death - start + 0.35).toFixed(2);
-    for (const [lang, tx] of Object.entries(TEXTS)) {
-      const hook = path.join(tmp, `${lang}-hook.png`);
-      const end = path.join(tmp, `${lang}-end.png`);
-      await caption(c, tx.hook, hook);
-      await caption(c, tx.end, end);
-      const out = path.join(OUT, `${NAME}-${lang}.mp4`);
-      ffmpeg(['-i', clean, '-i', hook, '-i', end, '-filter_complex',
-        `[0][1]overlay=0:0:enable='lt(t,${cut})'[a];[a][2]overlay=0:0:enable='gte(t,${cut})',format=yuv420p`,
-        '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart', out]);
-      console.log('→', path.relative(ROOT, out));
-    }
+    const cut = +(death - start + 0.35).toFixed(2);
+    fs.writeFileSync(path.join(OUT, `${NAME}.json`), JSON.stringify({ cut }));
+    await captions(c, tmp, cut);
     c.close();
   } finally {
     proc.kill();
