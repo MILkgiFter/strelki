@@ -1,12 +1,14 @@
 # es-ES — ficha de Google Play
 
 ## Title (max 30 chars)
-Flechas: Puzle de Laberinto
+Flechas: Puzzle de Laberinto
 
 ## Short description (max 80 chars)
-Toca flechas, despeja el tablero y descubre imágenes. Lógica relajante.
+Juego de flechas: sácalas del laberinto y descubre imágenes. Lógica zen.
 
 ## Full description (max 4000 chars)
+Flechas es un juego de flechas y un puzzle de lógica relajante: vacía el laberinto flecha a flecha.
+
 El tablero está lleno de flechas serpenteantes. Toca una y saldrá volando en su dirección, siempre que el camino esté libre. Suelta todas las flechas y formarán una imagen: un elefante, un dragón, la Torre Eiffel o un astronauta.
 
 Reglas sencillas, pero cada nivel te hace pensar: ¿qué flecha va primero para que las demás no se atasquen?
@@ -24,4 +26,4 @@ Reglas sencillas, pero cada nivel te hace pensar: ¿qué flecha va primero para 
 Gratis. Compras opcionales (sin anuncios, packs de ayudas, estilos) y anuncios que se pueden quitar.
 
 ## Keywords (for reference; Play has no separate field)
-puzle, flechas, laberinto, lógica, juego mental, serpiente, relajante, sin conexión
+juego de flechas, puzzle, flechas, laberinto, lógica, juego mental, relajante, sin conexión

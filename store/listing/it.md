@@ -4,9 +4,11 @@
 Frecce: Puzzle Labirinto
 
 ## Short description (max 80 chars)
-Tocca le frecce, libera la griglia e scopri le immagini. Logica rilassante.
+Gioco delle frecce: falle uscire dal labirinto e scopri immagini. Rompicapo zen.
 
 ## Full description (max 4000 chars)
+Frecce è un rilassante gioco delle frecce e rompicapo logico: svuota il labirinto una freccia alla volta.
+
 La griglia è piena di frecce sinuose. Tocca una freccia e vola via nella sua direzione, se la strada è libera. Libera tutte le frecce e comporranno un’immagine: un elefante, un drago, la Torre Eiffel o un astronauta.
 
 Regole semplici, ma ogni livello ti fa ragionare: quale freccia deve uscire per prima, così le altre non restano bloccate?
@@ -24,4 +26,4 @@ Regole semplici, ma ogni livello ti fa ragionare: quale freccia deve uscire per 
 Gratis. Acquisti facoltativi (senza pubblicità, pacchetti di aiuti, stili) e pubblicità eliminabile.
 
 ## Keywords (for reference; Play has no separate field)
-puzzle, frecce, labirinto, logica, rompicapo, serpente, rilassante, offline
+gioco delle frecce, puzzle, frecce, labirinto, rompicapo, logica, rilassante, offline

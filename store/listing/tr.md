@@ -1,12 +1,14 @@
 # tr-TR — Google Play store listing
 
 ## Title (max 30 chars)
-Oklar: Labirent Bulmaca
+Oklar: Ok Bulmaca ve Labirent
 
 ## Short description (max 80 chars)
-Oklara dokun, tahtayı temizle, resimleri aç. Sakin ve zekice bir mantık oyunu.
+Ok bulmaca: okları labirentten çıkar ve resimleri aç. Sakin bir zeka oyunu.
 
 ## Full description (max 4000 chars)
+Oklar, rahatlatıcı bir ok bulmaca ve zeka oyunu: labirenti ok ok boşalt.
+
 Tahta kıvrım kıvrım oklarla dolu. Birine dokun, yolu açıksa gittiği yönde uçup gider. Tüm okları serbest bırak, bir resim belirsin: fil, ejderha, Eyfel Kulesi ya da astronot.
 
 Kurallar basit ama her seviye düşündürür: diğerleri sıkışmasın diye hangi ok önce gitmeli?
@@ -24,4 +26,4 @@ Kurallar basit ama her seviye düşündürür: diğerleri sıkışmasın diye ha
 Oynaması ücretsiz. İsteğe bağlı satın almalar (reklamsız, yardımcı paketleri, görünümler) ve kaldırılabilen reklamlar var.
 
 ## Keywords (for reference; Play has no separate field)
-bulmaca, oklar, labirent, mantık, zeka oyunu, yılan, rahatlatıcı, çevrimdışı
+ok bulmaca, oklar, bulmaca, labirent, zeka oyunu, mantık, rahatlatıcı, çevrimdışı

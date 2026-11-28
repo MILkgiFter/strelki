@@ -4,9 +4,11 @@
 Setas: Quebra-cabeça Labirinto
 
 ## Short description (max 80 chars)
-Toque nas setas, limpe o tabuleiro e revele imagens. Lógica relaxante.
+Jogo das setas: tire as setas do labirinto e revele imagens. Lógica relaxante.
 
 ## Full description (max 4000 chars)
+Setas é um jogo das setas e um quebra-cabeça de lógica relaxante: esvazie o labirinto seta por seta.
+
 O tabuleiro está cheio de setas sinuosas. Toque numa e ela voa na sua direção, se o caminho estiver livre. Solte todas as setas e elas formam uma imagem: um elefante, um dragão, a Torre Eiffel ou um astronauta.
 
 Regras simples, mas cada nível faz você pensar: qual seta sai primeiro para as outras não ficarem presas?
@@ -24,4 +26,4 @@ Regras simples, mas cada nível faz você pensar: qual seta sai primeiro para as
 Grátis para jogar. Compras opcionais (sem anúncios, pacotes de ajudas, visuais) e anúncios que podem ser removidos.
 
 ## Keywords (for reference; Play has no separate field)
-quebra-cabeça, setas, labirinto, lógica, jogo de raciocínio, cobrinha, relaxante, offline
+jogo das setas, quebra-cabeça, setas, labirinto, lógica, jogo de raciocínio, relaxante, offline

@@ -1,12 +1,14 @@
 # vi-VN — Google Play store listing
 
 ## Title (max 30 chars)
-Mũi tên: Giải đố mê cung
+Mũi Tên: Game Giải Đố Mê Cung
 
 ## Short description (max 80 chars)
-Chạm mũi tên, dọn bảng, lộ ra bức tranh. Game logic nhẹ nhàng, thông minh.
+Game mũi tên: đưa mũi tên ra khỏi mê cung, lộ ra bức tranh. Giải đố thư giãn.
 
 ## Full description (max 4000 chars)
+Mũi Tên là game giải đố mũi tên rèn luyện trí não nhẹ nhàng: dọn sạch mê cung từng mũi tên một.
+
 Bảng chơi đầy những mũi tên uốn lượn. Chạm vào một mũi tên, nó sẽ bay theo hướng của mình — nếu đường thông. Thả hết các mũi tên, chúng sẽ ghép thành một bức tranh: chú voi, con rồng, tháp Eiffel hay phi hành gia.
 
 Luật chơi đơn giản, nhưng màn nào cũng khiến bạn phải nghĩ: mũi tên nào đi trước để những mũi tên khác không bị kẹt?
@@ -24,4 +26,4 @@ Luật chơi đơn giản, nhưng màn nào cũng khiến bạn phải nghĩ: m�
 Chơi miễn phí. Có mua hàng tùy chọn (không quảng cáo, gói trợ giúp, giao diện) và quảng cáo có thể tắt đi.
 
 ## Keywords (for reference; Play has no separate field)
-giải đố, mũi tên, mê cung, logic, game trí tuệ, rắn, thư giãn, offline
+game mũi tên, giải đố, mũi tên, mê cung, logic, trí tuệ, thư giãn, offline

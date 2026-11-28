@@ -1,12 +1,14 @@
 # pl-PL — Google Play store listing
 
 ## Title (max 30 chars)
-Strzałki: Labirynt Logiczny
+Strzałki: Łamigłówka Labirynt
 
 ## Short description (max 80 chars)
-Dotykaj strzałek, czyść planszę, odkrywaj obrazki. Spokojna gra logiczna.
+Gra w strzałki: wyprowadź je z labiryntu i odkryj obrazki. Spokojna łamigłówka.
 
 ## Full description (max 4000 chars)
+Strzałki to spokojna gra logiczna i łamigłówka ze strzałkami: opróżnij labirynt strzałka po strzałce.
+
 Plansza pełna powyginanych strzałek. Dotknij jednej, a odleci w swoją stronę — jeśli droga jest wolna. Wypuść wszystkie strzałki, a złożą się w obrazek: słonia, smoka, wieżę Eiffla albo astronautę.
 
 Zasady są proste, ale każdy poziom daje do myślenia: która strzałka pierwsza, żeby inne się nie zablokowały?
@@ -24,4 +26,4 @@ Zasady są proste, ale każdy poziom daje do myślenia: która strzałka pierwsz
 Darmowa gra. Zakupy opcjonalne (bez reklam, pakiety pomocy, style) oraz reklamy, które można wyłączyć.
 
 ## Keywords (for reference; Play has no separate field)
-łamigłówka, strzałki, labirynt, logika, gra logiczna, wąż, relaks, offline
+gra w strzałki, łamigłówka, strzałki, labirynt, gra logiczna, logika, relaks, offline

@@ -1,12 +1,14 @@
 # de-DE — Google-Play-Eintrag
 
 ## Title (max 30 chars)
-Pfeile: Labyrinth-Puzzle
+Pfeile: Pfeil-Puzzle Labyrinth
 
 ## Short description (max 80 chars)
-Tippe Pfeile, räum das Feld und enthülle Bilder. Entspannte Knobelei.
+Pfeil-Puzzle: Tippe Pfeile aus dem Labyrinth und enthülle Bilder. Ruhige Logik.
 
 ## Full description (max 4000 chars)
+Pfeile ist ein entspanntes Pfeil-Puzzle und Denkspiel: Befreie das Labyrinth Pfeil für Pfeil.
+
 Das Spielfeld ist voller verschlungener Pfeile. Tippe einen an und er fliegt in seine Richtung davon — wenn der Weg frei ist. Lass alle Pfeile los und sie ergeben ein Bild: einen Elefanten, einen Drachen, den Eiffelturm oder einen Astronauten.
 
 Einfache Regeln, aber jedes Level bringt dich zum Nachdenken: Welcher Pfeil muss zuerst raus, damit die anderen nicht festhängen?
@@ -24,4 +26,4 @@ Einfache Regeln, aber jedes Level bringt dich zum Nachdenken: Welcher Pfeil muss
 Kostenlos spielbar. Freiwillige Käufe (ohne Werbung, Helferpakete, Designs) und Werbung, die sich entfernen lässt.
 
 ## Keywords (for reference; Play has no separate field)
-Puzzle, Pfeile, Labyrinth, Logik, Denkspiel, Schlange, entspannend, offline
+Pfeil Puzzle, Pfeile, Labyrinth, Logikspiel, Denkspiel, Knobelspiel, entspannend, offline

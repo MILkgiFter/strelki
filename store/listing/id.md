@@ -1,12 +1,14 @@
 # id-ID — Google Play store listing
 
 ## Title (max 30 chars)
-Panah: Teka-Teki Labirin
+Panah: Puzzle Panah Labirin
 
 ## Short description (max 80 chars)
-Ketuk panah, bersihkan papan, ungkap gambar. Game logika yang tenang.
+Puzzle panah: keluarkan panah dari labirin dan ungkap gambar. Teka-teki santai.
 
 ## Full description (max 4000 chars)
+Panah adalah puzzle panah dan game asah otak yang santai: kosongkan labirin satu panah demi satu.
+
 Papan penuh dengan panah yang berkelok-kelok. Ketuk satu, dan ia terbang ke arahnya — kalau jalurnya kosong. Lepaskan semua panah dan mereka akan membentuk gambar: gajah, naga, Menara Eiffel, atau astronaut.
 
 Aturannya sederhana, tapi tiap level bikin mikir: panah mana yang harus pergi duluan supaya yang lain tidak tersangkut?
@@ -24,4 +26,4 @@ Aturannya sederhana, tapi tiap level bikin mikir: panah mana yang harus pergi du
 Gratis dimainkan. Pembelian bersifat opsional (tanpa iklan, paket booster, tampilan) dan iklan bisa dihilangkan.
 
 ## Keywords (for reference; Play has no separate field)
-teka-teki, panah, labirin, logika, game otak, ular, santai, offline
+puzzle panah, game panah, teka-teki, labirin, logika, asah otak, santai, offline

@@ -4,9 +4,11 @@
 Flèches : Puzzle Labyrinthe
 
 ## Short description (max 80 chars)
-Touche les flèches, vide la grille et révèle des images. Logique détente.
+Jeu de flèches : sors-les du labyrinthe et révèle des images. Casse-tête zen.
 
 ## Full description (max 4000 chars)
+Flèches est un jeu de flèches et un casse-tête logique tout en douceur : vide le labyrinthe flèche par flèche.
+
 La grille est remplie de flèches sinueuses. Touche-en une : elle s’envole dans sa direction, si la voie est libre. Libère toutes les flèches et elles forment une image : un éléphant, un dragon, la tour Eiffel ou un astronaute.
 
 Des règles simples, mais chaque niveau fait réfléchir : quelle flèche partir en premier pour que les autres ne restent pas coincées ?
@@ -24,4 +26,4 @@ Des règles simples, mais chaque niveau fait réfléchir : quelle flèche partir
 Gratuit. Achats facultatifs (sans pub, packs d’aides, styles) et publicités que l’on peut supprimer.
 
 ## Keywords (for reference; Play has no separate field)
-puzzle, flèches, labyrinthe, logique, casse-tête, serpent, détente, hors ligne
+jeu de flèches, puzzle, flèches, labyrinthe, casse-tête, logique, détente, hors ligne
