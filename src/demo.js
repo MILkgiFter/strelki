@@ -1,16 +1,29 @@
 // Демо-режим для записи роликов: адрес ?demo или ?demo=N (начать с уровня N).
 // Интерфейс скрыт, уровень проходится сам в ровном темпе «волной» от стрелки к соседней,
 // в конце собирается картинка с названием. Прогресс игрока не сохраняется (как в админке).
-// &shape=cat — та же сложность уровня N, но с выбранной картинкой. &iq — ролик «IQ-шкала» (demo-iq.js).
+// &shape=cat — та же сложность уровня N, но с выбранной картинкой (плюс фигуры только для роликов: lovely). &iq — ролик «IQ-шкала» (demo-iq.js).
 // Управление: тап или пробел — старт / пауза / дальше; → или N — следующий уровень, ← — предыдущий, R — заново.
 // В режиме &iq паузы нет, тап после конца — тот же уровень заново.
 import { DEMO } from './config.js';
 import { pieces, isFree, cellXY, shapeById } from './level.js';
 import { initIq } from './demo-iq.js';
 
+// Фигуры только для роликов — не в списках игры (там фигура выбирается по номеру, новая сдвинула бы уровни).
+// lovely: классическое сердце — два круга сверху с глубокой ямкой и острый низ.
+const LOVE = { cx: 0.48, cy: -0.42, r: 0.52, edgeY: -0.3, tipY: 0.98 };
+const DEMO_SHAPES = {
+  lovely: { id: 'lovely', name: 'Сердце', aspect: 1.08, fn: (u, v) => {
+    const L = LOVE;
+    if ((Math.abs(u) - L.cx) ** 2 + (v - L.cy) ** 2 <= L.r * L.r) return true;
+    // треугольник от касательных кругов к острому низу
+    const half = (L.cx + L.r) * (L.tipY - v) / (L.tipY - L.edgeY);
+    return v >= L.edgeY && v <= L.tipY && Math.abs(u) <= half;
+  } },
+};
+
 export function initDemo({ st, startLevel, tap }) {
   const q = new URLSearchParams(location.search);
-  const shape = shapeById(q.get('shape')) || null;
+  const shape = DEMO_SHAPES[q.get('shape')] || shapeById(q.get('shape')) || null;
   const iq = q.has('iq') ? initIq(st, tap) : null;
   document.body.classList.add('demo');
   const catcher = document.createElement('div');
