@@ -31,8 +31,8 @@ const BROWSERS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/P
 
 // надписи: пока идёт игра — «крючок», после проигрыша — призыв
 const TEXTS = {
-  ru: { hook: ['ТЕСТ ДЛЯ МОЗГА 🧠', '99% не пройдут'], end: ['А ТЫ СМОЖЕШЬ? 👇', 'пиши IQ в комменты'], qr: ['Стрелки', 'бесплатно в Google Play'] },
-  en: { hook: ['BRAIN TEST 🧠', '99% can’t finish this'], end: ['CAN YOU DO IT? 👇', 'drop your IQ below'], qr: ['Arrows: Maze Puzzle', 'free on Google Play'] },
+  ru: { hook: ['ТЕСТ ДЛЯ МОЗГА 🧠', '99% не пройдут'], end: ['А ТЫ СМОЖЕШЬ? 👇', 'пиши IQ в комменты'], qr: ['Стрелки', 'бесплатно в Google Play'], cover: ['ТЕСТ ДЛЯ МОЗГА 🧠', '99% не пройдут', 'IQ 200 или 💀?'] },
+  en: { hook: ['BRAIN TEST 🧠', '99% can’t finish this'], end: ['CAN YOU DO IT? 👇', 'drop your IQ below'], qr: ['Arrows: Maze Puzzle', 'free on Google Play'], cover: ['BRAIN TEST 🧠', 'only 1% finish this', 'IQ 200 or 💀?'] },
 };
 // QR-код после проигрыша ведёт на страницу игры в Play
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=io.github.milkgifter.strelki';
@@ -179,6 +179,11 @@ async function caption(c, lines, file, qr = null) {
  <div style="display:inline-block;max-width:88%;padding:6px 16px 8px;border-radius:16px;background:rgba(14,14,22,.82);box-shadow:0 4px 14px rgba(0,0,0,.25);
   font-family:'Segoe UI Black','Arial Black',Impact,sans-serif;font-weight:900;color:#fff;line-height:1.15;letter-spacing:.3px">
   <div style="font-size:26px">${lines[0]}</div><div style="font-size:17px;margin-top:2px;opacity:.88">${lines[1]}</div></div></div>${card}</body></html>`;
+  await renderPng(c, html, file);
+}
+
+// прозрачная картинка OUT_W×OUT_H из html (css-размер «телефона» W×H)
+async function renderPng(c, html, file) {
   await c.send('Page.navigate', { url: 'data:text/html;charset=utf-8,' + encodeURIComponent(html) });
   await sleep(600);
   // переход на data: сбрасывает эмуляцию «телефона» — ставим заново, иначе текст выйдет мелким
@@ -197,8 +202,32 @@ function ffmpeg(args) {
 }
 
 // надписи «на монтаже»: крючок до краха (cut, с), призыв после
+// Обложка (превью) для TikTok / Reels / Shorts: первый кадр с целой картинкой + крупный заголовок и наклейка.
+// Всё важное — в средней зоне 3:4 (y 12,5–87,5 %): сетка профиля обрезает верх и низ.
+const COVER_AT = 0.5; // с, кадр до первого тапа — картинка целиком
+async function covers(c, tmp) {
+  const clean = path.join(OUT, `${NAME}-clean.mp4`);
+  const frame = path.join(tmp, 'cover-frame.png');
+  ffmpeg(['-ss', String(COVER_AT), '-i', clean, '-frames:v', '1', '-update', '1', frame]);
+  for (const [lang, tx] of Object.entries(TEXTS)) {
+    const [title, sub, sticker] = tx.cover;
+    const over = path.join(tmp, `${lang}-cover.png`);
+    await renderPng(c, `<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:transparent;font-family:'Segoe UI Black','Arial Black',Impact,sans-serif;font-weight:900">
+<div style="position:fixed;left:0;right:0;top:${Math.round(H * 0.13)}px;text-align:center;white-space:nowrap">
+ <div style="display:inline-block;padding:9px 18px 11px;border-radius:20px;background:rgba(14,14,22,.88);box-shadow:0 6px 18px rgba(0,0,0,.3);color:#fff;line-height:1.1">
+  <div style="font-size:32px;letter-spacing:.3px">${title}</div><div style="font-size:21px;margin-top:4px;color:#FFD43B">${sub}</div></div></div>
+<div style="position:fixed;left:0;right:0;top:${Math.round(H * 0.76)}px;text-align:center">
+ <div style="display:inline-block;transform:rotate(-4deg);padding:8px 22px 10px;border-radius:16px;background:#FFD43B;color:#16161E;font-size:32px;box-shadow:0 6px 16px rgba(0,0,0,.25)">${sticker}</div></div>
+</body></html>`, over);
+    const out = path.join(OUT, `${NAME}-cover-${lang}.jpg`);
+    ffmpeg(['-i', frame, '-i', over, '-filter_complex', '[0][1]overlay=0:0,scale=1080:1920:flags=lanczos', '-frames:v', '1', '-update', '1', '-q:v', '2', out]);
+    console.log('→', path.relative(ROOT, out));
+  }
+}
+
 async function captions(c, tmp, cut) {
   const clean = path.join(OUT, `${NAME}-clean.mp4`);
+  await covers(c, tmp);
   for (const [lang, tx] of Object.entries(TEXTS)) {
     const hook = path.join(tmp, `${lang}-hook.png`);
     const end = path.join(tmp, `${lang}-end.png`);
