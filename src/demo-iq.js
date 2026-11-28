@@ -97,6 +97,7 @@ export function initIq(st, tap) {
   async function run(job) {
     const total = st.list.length;
     const gain = (C.peak - C.start) / Math.max(1, total * C.mistakesAt[C.mistakesAt.length - 1]);
+    const pace = Math.min(1, C.refSnakes / total);
     let removed = 0;
     let k = 0; // номер следующей ошибки
     while (!job.cancel && !st.over) {
@@ -116,7 +117,7 @@ export function initIq(st, tap) {
         continue;
       }
       // перед ошибкой палец медленно ползёт и зависает — «тупит»
-      await moveTo(p, mistake ? C.hesitateMs : rnd(C.stepMs));
+      await moveTo(p, mistake ? C.hesitateMs : rnd(C.stepMs) * pace);
       if (job.cancel) return;
       const lives = st.lives;
       tap(p);

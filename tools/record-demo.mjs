@@ -2,6 +2,7 @@
 // Нужно: Chrome или Edge, ffmpeg в PATH. Свой dev-сервер Vite скрипт поднимает сам (порт 5199).
 // Запуск: node tools/record-demo.mjs [параметры] [имя]
 //   по умолчанию параметры ?demo&iq&shape=lovely, имя iq-heart
+// Ролик серии: node tools/record-demo.mjs iq-moon; вся серия подряд: node tools/record-demo.mjs --series (SERIES ниже)
 // Только надписи (без перезаписи игры, на готовом <имя>-clean.mp4): node tools/record-demo.mjs --captions [имя]
 // Выход: store/videos/<имя>-clean.mp4 (без надписей) и <имя>-ru.mp4 / <имя>-en.mp4 (с надписями «на монтаже»).
 // Надписи рисуются отдельно (Chrome → прозрачный PNG) и накладываются ffmpeg — в игру не попадают.
@@ -15,9 +16,18 @@ import { qrSvg } from './qr.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VITE_PORT = 5199;
-const ONLY_CAPTIONS = process.argv[2] === '--captions';
-const URL_ = `http://127.0.0.1:${VITE_PORT}/` + ((!ONLY_CAPTIONS && process.argv[2]) || '?demo&iq&shape=lovely');
-const NAME = process.argv[3] || 'iq-heart';
+// Серия: имя → параметры демо и свой крючок (надпись во время игры и заголовок обложки)
+const SERIES = {
+  'iq-moon': { query: '?demo=15&iq&shape=moon', hook: { ru: ['ТОЛЬКО 1% ДОЙДЁТ 🌙', 'до конца этого уровня'], en: ['ONLY 1% FINISH THIS 🌙', 'tiny level, big brain'] } },
+  'iq-star': { query: '?demo=13&iq&shape=starry', hook: { ru: ['ТВОЙ IQ ВЫШЕ? ⭐', 'чем у этого игрока'], en: ['IS YOUR IQ HIGHER? ⭐', 'than this player’s'] } },
+  'iq-bolt': { query: '?demo=11&iq&shape=lightning', hook: { ru: ['СПОРИМ, ОШИБЁШЬСЯ? ⚡', 'смотри до конца'], en: ['BET YOU’D FAIL TOO ⚡', 'watch till the end'] } },
+};
+const ARG = process.argv[2];
+const ALL_SERIES = ARG === '--series';
+const ONLY_CAPTIONS = ARG === '--captions';
+const NAME = ONLY_CAPTIONS ? process.argv[3] || 'iq-heart' : SERIES[ARG] ? ARG : process.argv[3] || 'iq-heart';
+const QUERY = (!ONLY_CAPTIONS && ARG && !SERIES[ARG] && ARG) || SERIES[NAME]?.query || '?demo&iq&shape=lovely';
+const URL_ = `http://127.0.0.1:${VITE_PORT}/` + QUERY;
 const OUT = path.join(ROOT, 'store', 'videos');
 const W = 390; // CSS-ширина «телефона»
 const H = Math.round((W * 16) / 9); // 693 → 9:16
@@ -34,6 +44,13 @@ const TEXTS = {
   ru: { hook: ['ТЕСТ ДЛЯ МОЗГА 🧠', '99% не пройдут'], end: ['А ТЫ СМОЖЕШЬ? 👇', 'пиши IQ в комменты'], qr: ['Стрелки', 'бесплатно в Google Play'], cover: ['ТЕСТ ДЛЯ МОЗГА 🧠', '99% не пройдут', 'IQ 200 или 💀?'] },
   en: { hook: ['BRAIN TEST 🧠', '99% can’t finish this'], end: ['CAN YOU DO IT? 👇', 'drop your IQ below'], qr: ['Arrows: Maze Puzzle', 'free on Google Play'], cover: ['BRAIN TEST 🧠', 'only 1% finish this', 'IQ 200 or 💀?'] },
 };
+// тексты ролика: общие + крючок серии (он же заголовок обложки)
+const textsFor = (lang) => {
+  const base = TEXTS[lang];
+  const hook = SERIES[NAME]?.hook?.[lang];
+  return hook ? { ...base, hook, cover: [hook[0], hook[1], base.cover[2]] } : base;
+};
+const LANGS = Object.keys(TEXTS);
 // QR-код после проигрыша ведёт на страницу игры в Play
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=io.github.milkgifter.strelki';
 
@@ -175,21 +192,27 @@ async function caption(c, lines, file, qr = null) {
   <div style="font-size:17px;font-weight:900;margin-top:4px">${qr[0]}</div><div style="font-size:13px;font-weight:600;opacity:.7">▶ ${qr[1]}</div></div></div>`
     : '';
   const html = `<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:transparent">
-<div style="position:fixed;left:0;right:0;top:${Math.round(H * 0.125)}px;text-align:center">
- <div style="display:inline-block;max-width:88%;padding:6px 16px 8px;border-radius:16px;background:rgba(14,14,22,.82);box-shadow:0 4px 14px rgba(0,0,0,.25);
+<div style="position:fixed;left:0;right:0;top:${Math.round(H * 0.125)}px;text-align:center;white-space:nowrap">
+ <div class="plate" style="display:inline-block;padding:6px 16px 8px;border-radius:16px;background:rgba(14,14,22,.82);box-shadow:0 4px 14px rgba(0,0,0,.25);
   font-family:'Segoe UI Black','Arial Black',Impact,sans-serif;font-weight:900;color:#fff;line-height:1.15;letter-spacing:.3px">
-  <div style="font-size:26px">${lines[0]}</div><div style="font-size:17px;margin-top:2px;opacity:.88">${lines[1]}</div></div></div>${card}</body></html>`;
+  <div class="fit" style="font-size:26px">${lines[0]}</div><div class="fit" style="font-size:17px;margin-top:2px;opacity:.88">${lines[1]}</div></div></div>${card}</body></html>`;
   await renderPng(c, html, file);
 }
 
+// длинная строка в .fit уменьшается, пока её плашка (.plate) не влезет в 94 % ширины — без переноса и обрезки
+// (повторно — когда подгрузятся шрифты эмодзи и перед самим снимком)
+const FIT = `<script>window.fit = () => { for (const el of document.querySelectorAll('.fit')) { const box = el.closest('.plate'); let s = parseFloat(getComputedStyle(el).fontSize); while (box.offsetWidth > innerWidth * 0.94 && s > 14) el.style.fontSize = (s -= 1) + 'px'; } }; fit(); document.fonts.ready.then(fit);</script>`;
+
 // прозрачная картинка OUT_W×OUT_H из html (css-размер «телефона» W×H)
 async function renderPng(c, html, file) {
-  await c.send('Page.navigate', { url: 'data:text/html;charset=utf-8,' + encodeURIComponent(html) });
+  await c.send('Page.navigate', { url: 'data:text/html;charset=utf-8,' + encodeURIComponent(html.replace('</body>', FIT + '</body>')) });
   await sleep(600);
   // переход на data: сбрасывает эмуляцию «телефона» — ставим заново, иначе текст выйдет мелким
   await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: SCALE, mobile: true, screenWidth: W, screenHeight: H });
   await c.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
   await sleep(300);
+  await evaluate(c, 'document.fonts.ready.then(() => window.fit && fit())');
+  await sleep(100);
   const { data } = await c.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: W, height: H, scale: 1 } }); // × масштаб устройства = OUT_W×OUT_H
   const png = Buffer.from(data, 'base64');
   const size = [png.readUInt32BE(16), png.readUInt32BE(20)];
@@ -209,13 +232,14 @@ async function covers(c, tmp) {
   const clean = path.join(OUT, `${NAME}-clean.mp4`);
   const frame = path.join(tmp, 'cover-frame.png');
   ffmpeg(['-ss', String(COVER_AT), '-i', clean, '-frames:v', '1', '-update', '1', frame]);
-  for (const [lang, tx] of Object.entries(TEXTS)) {
+  for (const lang of LANGS) {
+    const tx = textsFor(lang);
     const [title, sub, sticker] = tx.cover;
     const over = path.join(tmp, `${lang}-cover.png`);
     await renderPng(c, `<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:transparent;font-family:'Segoe UI Black','Arial Black',Impact,sans-serif;font-weight:900">
 <div style="position:fixed;left:0;right:0;top:${Math.round(H * 0.13)}px;text-align:center;white-space:nowrap">
- <div style="display:inline-block;padding:9px 18px 11px;border-radius:20px;background:rgba(14,14,22,.88);box-shadow:0 6px 18px rgba(0,0,0,.3);color:#fff;line-height:1.1">
-  <div style="font-size:32px;letter-spacing:.3px">${title}</div><div style="font-size:21px;margin-top:4px;color:#FFD43B">${sub}</div></div></div>
+ <div class="plate" style="display:inline-block;padding:9px 18px 11px;border-radius:20px;background:rgba(14,14,22,.88);box-shadow:0 6px 18px rgba(0,0,0,.3);color:#fff;line-height:1.1">
+  <div class="fit" style="font-size:32px;letter-spacing:.3px">${title}</div><div class="fit" style="font-size:21px;margin-top:4px;color:#FFD43B">${sub}</div></div></div>
 <div style="position:fixed;left:0;right:0;top:${Math.round(H * 0.76)}px;text-align:center">
  <div style="display:inline-block;transform:rotate(-4deg);padding:8px 22px 10px;border-radius:16px;background:#FFD43B;color:#16161E;font-size:32px;box-shadow:0 6px 16px rgba(0,0,0,.25)">${sticker}</div></div>
 </body></html>`, over);
@@ -228,7 +252,8 @@ async function covers(c, tmp) {
 async function captions(c, tmp, cut) {
   const clean = path.join(OUT, `${NAME}-clean.mp4`);
   await covers(c, tmp);
-  for (const [lang, tx] of Object.entries(TEXTS)) {
+  for (const lang of LANGS) {
+    const tx = textsFor(lang);
     const hook = path.join(tmp, `${lang}-hook.png`);
     const end = path.join(tmp, `${lang}-end.png`);
     await caption(c, tx.hook, hook);
@@ -270,6 +295,11 @@ async function captionsOnly(browser) {
 }
 
 async function main() {
+  if (ALL_SERIES) {
+    // каждый ролик серии — отдельный запуск этого же скрипта
+    for (const name of Object.keys(SERIES)) execFileSync(process.execPath, [fileURLToPath(import.meta.url), name], { stdio: 'inherit' });
+    return;
+  }
   const browser = BROWSERS.find((b) => fs.existsSync(b));
   if (!browser) throw new Error('нет Chrome/Edge');
   if (ONLY_CAPTIONS) return captionsOnly(browser);

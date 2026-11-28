@@ -1,7 +1,7 @@
 // Демо-режим для записи роликов: адрес ?demo или ?demo=N (начать с уровня N).
 // Интерфейс скрыт, уровень проходится сам в ровном темпе «волной» от стрелки к соседней,
 // в конце собирается картинка с названием. Прогресс игрока не сохраняется (как в админке).
-// &shape=cat — та же сложность уровня N, но с выбранной картинкой (плюс фигуры только для роликов: lovely). &iq — ролик «IQ-шкала» (demo-iq.js).
+// &shape=cat — та же сложность уровня N, но с выбранной картинкой (плюс фигуры только для роликов: lovely, starry). &iq — ролик «IQ-шкала» (demo-iq.js).
 // Управление: тап или пробел — старт / пауза / дальше; → или N — следующий уровень, ← — предыдущий, R — заново.
 // В режиме &iq паузы нет, тап после конца — тот же уровень заново.
 import { DEMO } from './config.js';
@@ -11,7 +11,24 @@ import { initIq } from './demo-iq.js';
 // Фигуры только для роликов — не в списках игры (там фигура выбирается по номеру, новая сдвинула бы уровни).
 // lovely: классическое сердце — два круга сверху с глубокой ямкой и острый низ.
 const LOVE = { cx: 0.48, cy: -0.42, r: 0.52, edgeY: -0.3, tipY: 0.98 };
+// starry: ровная толстая пятиконечная звезда (внутренний радиус побольше — лучи не рассыпаются в мелкой сетке)
+const STAR5 = { inner: 0.5, shift: 0.095 };
+const STAR5_POLY = Array.from({ length: 10 }, (_, i) => {
+  const r = i % 2 ? STAR5.inner : 1;
+  const a = -Math.PI / 2 + (i * Math.PI) / 5;
+  return [r * Math.cos(a), r * Math.sin(a) + STAR5.shift];
+});
+function inPoly(x, y, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
 const DEMO_SHAPES = {
+  starry: { id: 'starry', name: 'Звезда', aspect: 1.05, fn: (u, v) => inPoly(u, v, STAR5_POLY) },
   lovely: { id: 'lovely', name: 'Сердце', aspect: 1.08, fn: (u, v) => {
     const L = LOVE;
     if ((Math.abs(u) - L.cx) ** 2 + (v - L.cy) ** 2 <= L.r * L.r) return true;
