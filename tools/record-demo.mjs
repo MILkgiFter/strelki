@@ -1,7 +1,7 @@
 // Запись демо-ролика в MP4 2160×3840 (4K, 9:16) из headless Chrome — со звуками игры (без музыки).
 // Нужно: Chrome или Edge, ffmpeg в PATH. Свой dev-сервер Vite скрипт поднимает сам (порт 5199).
 // Запуск: node tools/record-demo.mjs [параметры] [имя]
-//   по умолчанию параметры ?demo&iq&shape=cat, имя iq-cat
+//   по умолчанию параметры ?demo&iq&shape=rocket, имя iq-rocket
 // Только надписи (без перезаписи игры, на готовом <имя>-clean.mp4): node tools/record-demo.mjs --captions [имя]
 // Выход: store/videos/<имя>-clean.mp4 (без надписей) и <имя>-ru.mp4 / <имя>-en.mp4 (с надписями «на монтаже»).
 // Надписи рисуются отдельно (Chrome → прозрачный PNG) и накладываются ffmpeg — в игру не попадают.
@@ -16,8 +16,8 @@ import { qrSvg } from './qr.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VITE_PORT = 5199;
 const ONLY_CAPTIONS = process.argv[2] === '--captions';
-const URL_ = `http://127.0.0.1:${VITE_PORT}/` + ((!ONLY_CAPTIONS && process.argv[2]) || '?demo&iq&shape=cat');
-const NAME = process.argv[3] || 'iq-cat';
+const URL_ = `http://127.0.0.1:${VITE_PORT}/` + ((!ONLY_CAPTIONS && process.argv[2]) || '?demo&iq&shape=rocket');
+const NAME = process.argv[3] || 'iq-rocket';
 const OUT = path.join(ROOT, 'store', 'videos');
 const W = 390; // CSS-ширина «телефона»
 const H = Math.round((W * 16) / 9); // 693 → 9:16

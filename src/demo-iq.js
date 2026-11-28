@@ -27,6 +27,9 @@ export function initIq(st, tap) {
   const root = document.documentElement.style;
   root.setProperty('--iq-flash', C.flashColor);
   root.setProperty('--iq-dead', C.deadColor);
+  // поле опускается: верхний отступ безопасной зоны + место под надпись монтажа (main.js читает --safe-t при resize)
+  root.setProperty('--safe-t', `calc(env(safe-area-inset-top, 0px) + ${C.boardTop}px)`);
+  window.dispatchEvent(new Event('resize'));
 
   let iq = C.start; // цель
   let shown = C.start; // плавно догоняет цель
