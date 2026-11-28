@@ -1,4 +1,4 @@
-// Запись демо-ролика в MP4 1080×1920 (9:16) из headless Chrome — без звука.
+// Запись демо-ролика в MP4 2160×3840 (4K, 9:16) из headless Chrome — без звука.
 // Нужно: Chrome или Edge, ffmpeg в PATH. Свой dev-сервер Vite скрипт поднимает сам (порт 5199).
 // Запуск: node tools/record-demo.mjs [параметры] [имя]
 //   по умолчанию параметры ?demo&iq&shape=cat, имя iq-cat
@@ -20,7 +20,9 @@ const NAME = process.argv[3] || 'iq-cat';
 const OUT = path.join(ROOT, 'store', 'videos');
 const W = 390; // CSS-ширина «телефона»
 const H = Math.round((W * 16) / 9); // 693 → 9:16
-const SCALE = 1080 / W; // кадр 1080×1920
+const OUT_W = 2160; // 4K по вертикали
+const OUT_H = 3840;
+const SCALE = OUT_W / W; // кадр 2160×3840
 const FPS = 30;
 const PORT = 9333;
 const BROWSERS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'];
@@ -98,12 +100,14 @@ async function take(c, dir) {
   c.on('Page.screencastFrame', (p) => {
     if (dir !== take.dir) return c.send('Page.screencastFrameAck', { sessionId: p.sessionId });
     const f = path.join(dir, `f${String(frames.length).padStart(5, '0')}.png`);
-    fs.writeFileSync(f, Buffer.from(p.data, 'base64'));
+    const buf = Buffer.from(p.data, 'base64');
+    if (!frames.length) console.log(`  кадр ${buf.readUInt32BE(16)}×${buf.readUInt32BE(20)}`); // размер из заголовка PNG
+    fs.writeFileSync(f, buf);
     frames.push({ f, t: p.metadata.timestamp });
     c.send('Page.screencastFrameAck', { sessionId: p.sessionId });
   });
   take.dir = dir;
-  await c.send('Page.startScreencast', { format: 'png', maxWidth: 1080, maxHeight: 1920, everyNthFrame: 1 });
+  await c.send('Page.startScreencast', { format: 'png', maxWidth: OUT_W, maxHeight: OUT_H, everyNthFrame: 1 });
   await sleep(1200); // секунда «до» — поле и IQ 100
   await evaluate(c, `document.querySelector('.demo-catch').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`);
   let death = 0;
@@ -123,23 +127,23 @@ async function take(c, dir) {
   return death ? { frames, death } : null;
 }
 
-// прозрачная картинка 1080×1920: белый текст на тёмной скруглённой плашке в полосе над полем
+// прозрачная картинка OUT_W×OUT_H: белый текст на тёмной скруглённой плашке в полосе над полем
 async function caption(c, lines, file) {
   const html = `<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:transparent">
-<div style="position:fixed;left:0;right:0;top:${Math.round(H * 0.14)}px;text-align:center">
- <div style="display:inline-block;max-width:88%;padding:9px 18px 11px;border-radius:16px;background:rgba(14,14,22,.82);box-shadow:0 4px 14px rgba(0,0,0,.25);
+<div style="position:fixed;left:0;right:0;top:${Math.round(H * 0.125)}px;text-align:center">
+ <div style="display:inline-block;max-width:88%;padding:6px 16px 8px;border-radius:16px;background:rgba(14,14,22,.82);box-shadow:0 4px 14px rgba(0,0,0,.25);
   font-family:'Segoe UI Black','Arial Black',Impact,sans-serif;font-weight:900;color:#fff;line-height:1.15;letter-spacing:.3px">
-  <div style="font-size:29px">${lines[0]}</div><div style="font-size:19px;margin-top:3px;opacity:.88">${lines[1]}</div></div></div></body></html>`;
+  <div style="font-size:26px">${lines[0]}</div><div style="font-size:17px;margin-top:2px;opacity:.88">${lines[1]}</div></div></div></body></html>`;
   await c.send('Page.navigate', { url: 'data:text/html;charset=utf-8,' + encodeURIComponent(html) });
   await sleep(600);
   // переход на data: сбрасывает эмуляцию «телефона» — ставим заново, иначе текст выйдет мелким
   await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: SCALE, mobile: true, screenWidth: W, screenHeight: H });
   await c.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
   await sleep(300);
-  const { data } = await c.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: W, height: H, scale: 1 } }); // × масштаб устройства = 1080×1920
+  const { data } = await c.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: W, height: H, scale: 1 } }); // × масштаб устройства = OUT_W×OUT_H
   const png = Buffer.from(data, 'base64');
   const size = [png.readUInt32BE(16), png.readUInt32BE(20)];
-  if (Math.abs(size[0] - 1080) > 2) throw new Error(`надпись ${size.join('×')} вместо 1080×1920`);
+  if (Math.abs(size[0] - OUT_W) > 2) throw new Error(`надпись ${size.join('×')} вместо ${OUT_W}×${OUT_H}`);
   fs.writeFileSync(file, png);
 }
 
@@ -166,7 +170,7 @@ async function captions(c, tmp, cut) {
 function launch(browser, tmp) {
   return spawn(browser, [
     '--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${path.join(tmp, 'profile')}`,
-    `--window-size=${W},${H}`, '--hide-scrollbars', '--mute-audio', '--lang=ru', '--autoplay-policy=no-user-gesture-required', 'about:blank',
+    `--window-size=${W},${H}`, `--force-device-scale-factor=${SCALE}`, '--hide-scrollbars', // без флага кадры трансляции идут в css-размере 390×693 '--mute-audio', '--lang=ru', '--autoplay-policy=no-user-gesture-required', 'about:blank',
   ], { stdio: 'ignore' });
 }
 
@@ -225,7 +229,7 @@ async function main() {
     fs.writeFileSync(list, rows.join('\n'));
     fs.mkdirSync(OUT, { recursive: true });
     const clean = path.join(OUT, `${NAME}-clean.mp4`);
-    ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-vf', `fps=${FPS},scale=1080:1920:flags=lanczos,format=yuv420p`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart', clean]);
+    ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-vf', `fps=${FPS},scale=${OUT_W}:${OUT_H}:flags=lanczos,format=yuv420p`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart', clean]);
     console.log('→', path.relative(ROOT, clean));
 
     const cut = +(death - start + 0.35).toFixed(2);
