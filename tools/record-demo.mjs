@@ -97,13 +97,13 @@ async function take(c, dir) {
   const frames = [];
   c.on('Page.screencastFrame', (p) => {
     if (dir !== take.dir) return c.send('Page.screencastFrameAck', { sessionId: p.sessionId });
-    const f = path.join(dir, `f${String(frames.length).padStart(5, '0')}.jpg`);
+    const f = path.join(dir, `f${String(frames.length).padStart(5, '0')}.png`);
     fs.writeFileSync(f, Buffer.from(p.data, 'base64'));
     frames.push({ f, t: p.metadata.timestamp });
     c.send('Page.screencastFrameAck', { sessionId: p.sessionId });
   });
   take.dir = dir;
-  await c.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 1080, maxHeight: 1920, everyNthFrame: 1 });
+  await c.send('Page.startScreencast', { format: 'png', maxWidth: 1080, maxHeight: 1920, everyNthFrame: 1 });
   await sleep(1200); // секунда «до» — поле и IQ 100
   await evaluate(c, `document.querySelector('.demo-catch').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`);
   let death = 0;
