@@ -436,7 +436,7 @@ export const DEMO = {
     good: '#2FB36A',
     ok: '#F2A93B',
     bad: '#E5484D',
-    flashColor: 'rgba(229, 40, 50, 0.55)', // красная вспышка и экран смерти
+    flashColor: 'rgba(229, 40, 50, 0.4)', deadColor: 'rgba(229, 40, 50, 0.55)', // красная вспышка и экран смерти
   },
 };
 

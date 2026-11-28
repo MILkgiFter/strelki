@@ -26,6 +26,7 @@ export function initIq(st, tap) {
   const label = meter.querySelector('.iq-num');
   const root = document.documentElement.style;
   root.setProperty('--iq-flash', C.flashColor);
+  root.setProperty('--iq-dead', C.deadColor);
 
   let iq = C.start; // цель
   let shown = C.start; // плавно догоняет цель

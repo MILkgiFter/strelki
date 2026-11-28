@@ -258,6 +258,7 @@ async function main() {
     console.log(`кадров ${frames.length} за ${dur.toFixed(1)} с (≈${(frames.length / dur).toFixed(0)} fps), крах на ${(death - start).toFixed(1)} с`);
     const gaps = frames.slice(1).map((f, i) => f.t - frames[i].t);
     console.log(`  пауз между кадрами > 50 мс: ${gaps.filter((g) => g > 0.05).length}, самая длинная ${(Math.max(...gaps) * 1000).toFixed(0)} мс`);
+    if (process.env.GAPS) console.log(gaps.map((g, i) => [frames[i].t - start, g]).filter(([, g]) => g > 0.04).map(([t, g]) => `${t.toFixed(2)}+${(g * 1000).toFixed(0)}`).join(' '));
 
     // кадры с настоящими интервалами → ровные 30 fps
     const list = path.join(tmp, 'list.txt');

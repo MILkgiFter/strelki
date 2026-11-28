@@ -603,10 +603,10 @@ body.iq-dead .iq-skull { display: inline; }
 .iq-meter.shake { animation: iq-shake 0.45s ease-out; }
 @keyframes iq-up { 50% { transform: scale(1.18); } }
 @keyframes iq-shake { 20% { transform: translateX(calc(-50% - 12px)); } 40% { transform: translateX(calc(-50% + 10px)); } 60% { transform: translateX(calc(-50% - 6px)); } 80% { transform: translateX(calc(-50% + 3px)); } }
-.iq-flash { position: fixed; inset: 0; z-index: 44; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 30%, var(--iq-flash) 100%); }
+.iq-flash { position: fixed; inset: 0; z-index: 44; pointer-events: none; opacity: 0; background: var(--iq-flash); } /* сплошная: радиальный градиент на весь экран в 4K тормозил запись */
 .iq-flash.go { animation: iq-flash 0.7s ease-out; }
 @keyframes iq-flash { from { opacity: 1; } to { opacity: 0; } }
-body.iq-dead .iq-flash { animation: iq-dead 1.2s ease-out forwards; background: var(--iq-flash); }
+body.iq-dead .iq-flash { animation: iq-dead 1.2s ease-out forwards; background: var(--iq-dead); }
 @keyframes iq-dead { from { opacity: 0; } to { opacity: 1; } }
 .demo-hand { position: fixed; left: 0; top: 0; z-index: 46; pointer-events: none; opacity: 0; transition-property: transform, opacity; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
 .demo-hand.on { opacity: 1; }
