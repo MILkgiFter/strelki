@@ -135,11 +135,11 @@ async function take(c, dir) {
   c.on('Page.screencastFrame', (p) => {
     if (dir !== take.dir) return c.send('Page.screencastFrameAck', { sessionId: p.sessionId });
     const f = path.join(dir, `f${String(frames.length).padStart(5, '0')}.jpg`);
+    c.send('Page.screencastFrameAck', { sessionId: p.sessionId }); // сразу — браузер не ждёт записи файла
     const buf = Buffer.from(p.data, 'base64');
     if (!frames.length) console.log(`  кадр ${buf.length >> 10} КБ`);
     fs.writeFileSync(f, buf);
     frames.push({ f, t: p.metadata.timestamp });
-    c.send('Page.screencastFrameAck', { sessionId: p.sessionId });
   });
   take.dir = dir;
   await c.send('Page.startScreencast', { format: 'jpeg', quality: 100, maxWidth: OUT_W, maxHeight: OUT_H, everyNthFrame: 1 });
