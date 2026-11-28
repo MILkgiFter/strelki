@@ -1,4 +1,4 @@
-// Запись демо-ролика в MP4 2160×3840 (4K, 9:16) из headless Chrome — без звука.
+// Запись демо-ролика в MP4 2160×3840 (4K, 9:16) из headless Chrome — со звуками игры (без музыки).
 // Нужно: Chrome или Edge, ffmpeg в PATH. Свой dev-сервер Vite скрипт поднимает сам (порт 5199).
 // Запуск: node tools/record-demo.mjs [параметры] [имя]
 //   по умолчанию параметры ?demo&iq&shape=cat, имя iq-cat
@@ -24,6 +24,7 @@ const OUT_W = 2160; // 4K по вертикали
 const OUT_H = 3840;
 const SCALE = OUT_W / W; // кадр 2160×3840
 const FPS = 30;
+const AUDIO_SHIFT = 0; // подстройка синхронности звука, с (+ позже)
 const PORT = 9333;
 const BROWSERS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'];
 
@@ -34,6 +35,40 @@ const TEXTS = {
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Звук игры: всё, что идёт в динамики (AudioContext.destination), дублируется в MediaRecorder.
+// Музыка выключена — сверху ставится свой трек; эффекты (полёт стрелок, удар, проигрыш) остаются.
+const AUDIO_HOOK = `(() => {
+  try { localStorage.setItem('strelki.vol', JSON.stringify({ music: 0, sfx: 1 })); } catch {}
+  const rec = (window.__rec = { chunks: [], t0: 0 });
+  const connect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (t, ...r) {
+    const out = connect.call(this, t, ...r);
+    if (t instanceof AudioDestinationNode && t.context.__tap) connect.call(this, t.context.__tap);
+    return out;
+  };
+  const AC = window.AudioContext;
+  window.AudioContext = class extends AC {
+    constructor(...a) {
+      super(...a);
+      this.__tap = this.createMediaStreamDestination();
+      const mr = (rec.mr = new MediaRecorder(this.__tap.stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 256000 }));
+      mr.ondataavailable = (e) => e.data.size && rec.chunks.push(e.data);
+      mr.onstart = () => (rec.t0 = Date.now() / 1000);
+      mr.start(200);
+    }
+  };
+  rec.stop = () => new Promise((res) => {
+    if (!rec.mr) return res(null);
+    rec.mr.onstop = async () => {
+      const b = new Uint8Array(await new Blob(rec.chunks).arrayBuffer());
+      let s = '';
+      for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+      res({ t0: rec.t0, data: btoa(s) });
+    };
+    rec.mr.stop();
+  });
+})();`;
 
 async function cdp(wsUrl) {
   const ws = new WebSocket(wsUrl);
@@ -99,15 +134,15 @@ async function take(c, dir) {
   const frames = [];
   c.on('Page.screencastFrame', (p) => {
     if (dir !== take.dir) return c.send('Page.screencastFrameAck', { sessionId: p.sessionId });
-    const f = path.join(dir, `f${String(frames.length).padStart(5, '0')}.png`);
+    const f = path.join(dir, `f${String(frames.length).padStart(5, '0')}.jpg`);
     const buf = Buffer.from(p.data, 'base64');
-    if (!frames.length) console.log(`  кадр ${buf.readUInt32BE(16)}×${buf.readUInt32BE(20)}`); // размер из заголовка PNG
+    if (!frames.length) console.log(`  кадр ${buf.length >> 10} КБ`);
     fs.writeFileSync(f, buf);
     frames.push({ f, t: p.metadata.timestamp });
     c.send('Page.screencastFrameAck', { sessionId: p.sessionId });
   });
   take.dir = dir;
-  await c.send('Page.startScreencast', { format: 'png', maxWidth: OUT_W, maxHeight: OUT_H, everyNthFrame: 1 });
+  await c.send('Page.startScreencast', { format: 'jpeg', quality: 100, maxWidth: OUT_W, maxHeight: OUT_H, everyNthFrame: 1 });
   await sleep(1200); // секунда «до» — поле и IQ 100
   await evaluate(c, `document.querySelector('.demo-catch').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`);
   let death = 0;
@@ -122,9 +157,10 @@ async function take(c, dir) {
     await sleep(80);
   }
   await sleep(3200); // после краха — подержать 💀
+  const audio = await evaluate(c, 'window.__rec?.stop()');
   await c.send('Page.stopScreencast');
   take.dir = null;
-  return death ? { frames, death } : null;
+  return death ? { frames, death, audio } : null;
 }
 
 // прозрачная картинка OUT_W×OUT_H: белый текст на тёмной скруглённой плашке в полосе над полем
@@ -161,8 +197,8 @@ async function captions(c, tmp, cut) {
     await caption(c, tx.end, end);
     const out = path.join(OUT, `${NAME}-${lang}.mp4`);
     ffmpeg(['-i', clean, '-i', hook, '-i', end, '-filter_complex',
-      `[0][1]overlay=0:0:enable='lt(t,${cut})'[a];[a][2]overlay=0:0:enable='gte(t,${cut})',format=yuv420p`,
-      '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart', out]);
+      `[0][1]overlay=0:0:enable='lt(t,${cut})'[a];[a][2]overlay=0:0:enable='gte(t,${cut})',format=yuv420p[v]`,
+      '-map', '[v]', '-map', '0:a?', '-c:a', 'copy', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart', out]);
     console.log('→', path.relative(ROOT, out));
   }
 }
@@ -170,7 +206,9 @@ async function captions(c, tmp, cut) {
 function launch(browser, tmp) {
   return spawn(browser, [
     '--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${path.join(tmp, 'profile')}`,
-    `--window-size=${W},${H}`, `--force-device-scale-factor=${SCALE}`, '--hide-scrollbars', // без флага кадры трансляции идут в css-размере 390×693 '--mute-audio', '--lang=ru', '--autoplay-policy=no-user-gesture-required', 'about:blank',
+    // без --force-device-scale-factor кадры трансляции идут в css-размере 390×693
+    `--window-size=${W},${H}`, `--force-device-scale-factor=${SCALE}`, '--hide-scrollbars',
+    '--mute-audio', '--lang=ru', '--autoplay-policy=no-user-gesture-required', 'about:blank',
   ], { stdio: 'ignore' });
 }
 
@@ -204,6 +242,7 @@ async function main() {
   try {
     const c = await cdp(await pageTarget());
     await c.send('Page.enable');
+    if (!process.env.NO_AUDIO) await c.send('Page.addScriptToEvaluateOnNewDocument', { source: AUDIO_HOOK });
     await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: SCALE, mobile: true, screenWidth: W, screenHeight: H });
 
     let shot = null;
@@ -213,10 +252,12 @@ async function main() {
       if (!shot) console.log('  игрок случайно прошёл уровень — переснимаю');
     }
     if (!shot) throw new Error('за 4 дубля проигрыша не вышло — возьми уровень побольше (?demo=N)');
-    const { frames, death } = shot;
+    const { frames, death, audio } = shot;
     const start = frames[0].t;
     const dur = frames[frames.length - 1].t - start;
     console.log(`кадров ${frames.length} за ${dur.toFixed(1)} с (≈${(frames.length / dur).toFixed(0)} fps), крах на ${(death - start).toFixed(1)} с`);
+    const gaps = frames.slice(1).map((f, i) => f.t - frames[i].t);
+    console.log(`  пауз между кадрами > 50 мс: ${gaps.filter((g) => g > 0.05).length}, самая длинная ${(Math.max(...gaps) * 1000).toFixed(0)} мс`);
 
     // кадры с настоящими интервалами → ровные 30 fps
     const list = path.join(tmp, 'list.txt');
@@ -229,7 +270,19 @@ async function main() {
     fs.writeFileSync(list, rows.join('\n'));
     fs.mkdirSync(OUT, { recursive: true });
     const clean = path.join(OUT, `${NAME}-clean.mp4`);
-    ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-vf', `fps=${FPS},scale=${OUT_W}:${OUT_H}:flags=lanczos,format=yuv420p`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart', clean]);
+    const vf = `fps=${FPS},scale=${OUT_W}:${OUT_H}:flags=lanczos,format=yuv420p`;
+    const enc = ['-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart'];
+    if (audio) {
+      const wav = path.join(tmp, 'sound.webm');
+      fs.writeFileSync(wav, Buffer.from(audio.data, 'base64'));
+      const off = audio.t0 - start + AUDIO_SHIFT; // звук начался с первым тапом — сдвиг от первого кадра
+      const af = off >= 0 ? `adelay=${Math.round(off * 1000)}:all=1,apad` : `atrim=start=${-off},asetpts=PTS-STARTPTS,apad`;
+      console.log(`звук с ${off.toFixed(2)} с`);
+      ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-i', wav, '-vf', vf, '-af', af, '-map', '0:v', '-map', '1:a', ...enc, '-c:a', 'aac', '-b:a', '192k', '-shortest', clean]);
+    } else {
+      console.log('звука нет (игра не создала AudioContext)');
+      ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-vf', vf, ...enc, clean]);
+    }
     console.log('→', path.relative(ROOT, clean));
 
     const cut = +(death - start + 0.35).toFixed(2);
