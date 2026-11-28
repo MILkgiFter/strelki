@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { qrSvg } from './qr.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VITE_PORT = 5199;
@@ -30,9 +31,11 @@ const BROWSERS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/P
 
 // надписи: пока идёт игра — «крючок», после проигрыша — призыв
 const TEXTS = {
-  ru: { hook: ['ТЕСТ ДЛЯ МОЗГА 🧠', '99% не пройдут'], end: ['А ТЫ СМОЖЕШЬ? 👇', 'пиши IQ в комменты'] },
-  en: { hook: ['BRAIN TEST 🧠', '99% can’t finish this'], end: ['CAN YOU DO IT? 👇', 'drop your IQ below'] },
+  ru: { hook: ['ТЕСТ ДЛЯ МОЗГА 🧠', '99% не пройдут'], end: ['А ТЫ СМОЖЕШЬ? 👇', 'пиши IQ в комменты'], qr: ['Стрелки', 'бесплатно в Google Play'] },
+  en: { hook: ['BRAIN TEST 🧠', '99% can’t finish this'], end: ['CAN YOU DO IT? 👇', 'drop your IQ below'], qr: ['Arrows: Maze Puzzle', 'free on Google Play'] },
 };
+// QR-код после проигрыша ведёт на страницу игры в Play
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=io.github.milkgifter.strelki';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -164,12 +167,18 @@ async function take(c, dir) {
 }
 
 // прозрачная картинка OUT_W×OUT_H: белый текст на тёмной скруглённой плашке в полосе над полем
-async function caption(c, lines, file) {
+async function caption(c, lines, file, qr = null) {
+  const card = qr
+    ? `<div style="position:fixed;left:0;right:0;top:${Math.round(H * 0.33)}px;text-align:center">
+ <div style="display:inline-block;padding:12px 12px 10px;border-radius:20px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.3);font-family:'Segoe UI',Arial,sans-serif;color:#1b1b24">
+  ${qrSvg(PLAY_URL, 150)}
+  <div style="font-size:17px;font-weight:900;margin-top:4px">${qr[0]}</div><div style="font-size:13px;font-weight:600;opacity:.7">▶ ${qr[1]}</div></div></div>`
+    : '';
   const html = `<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:transparent">
 <div style="position:fixed;left:0;right:0;top:${Math.round(H * 0.125)}px;text-align:center">
  <div style="display:inline-block;max-width:88%;padding:6px 16px 8px;border-radius:16px;background:rgba(14,14,22,.82);box-shadow:0 4px 14px rgba(0,0,0,.25);
   font-family:'Segoe UI Black','Arial Black',Impact,sans-serif;font-weight:900;color:#fff;line-height:1.15;letter-spacing:.3px">
-  <div style="font-size:26px">${lines[0]}</div><div style="font-size:17px;margin-top:2px;opacity:.88">${lines[1]}</div></div></div></body></html>`;
+  <div style="font-size:26px">${lines[0]}</div><div style="font-size:17px;margin-top:2px;opacity:.88">${lines[1]}</div></div></div>${card}</body></html>`;
   await c.send('Page.navigate', { url: 'data:text/html;charset=utf-8,' + encodeURIComponent(html) });
   await sleep(600);
   // переход на data: сбрасывает эмуляцию «телефона» — ставим заново, иначе текст выйдет мелким
@@ -194,7 +203,7 @@ async function captions(c, tmp, cut) {
     const hook = path.join(tmp, `${lang}-hook.png`);
     const end = path.join(tmp, `${lang}-end.png`);
     await caption(c, tx.hook, hook);
-    await caption(c, tx.end, end);
+    await caption(c, tx.end, end, tx.qr);
     const out = path.join(OUT, `${NAME}-${lang}.mp4`);
     ffmpeg(['-i', clean, '-i', hook, '-i', end, '-filter_complex',
       `[0][1]overlay=0:0:enable='lt(t,${cut})'[a];[a][2]overlay=0:0:enable='gte(t,${cut})',format=yuv420p[v]`,
