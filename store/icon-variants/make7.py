@@ -19,6 +19,20 @@ v18 = dict(bg=('lin', (0, 0), (0, 512), [(0, '#FFFFFF'), (1, '#F1F2F6')]), layer
 cut = corners.index((1.5, 5))  # последние отрезки — красная «голова», остальное чёрное
 v18['layers'].append(dict(pts=path[:cut + 1], w=W, fill='#1D1E2C'))
 v18['layers'].append(dict(pts=path[cut:], w=W, head=True, fill='#F0394F', hl=.55, hw=.75))
+# маленькие стрелки внутри сердца, как на игровом поле: (центр u, центр v, направление)
+inner = [(-2.45, 1.85, (0, 1)), (-1.1, 1.95, (1, 0)), (1.1, 1.95, (-1, 0)), (2.45, 1.85, (0, 1)),
+         (-1.2, 3.45, (0, 1)), (1.2, 3.45, (0, -1)), (0, 4.15, (-1, 0))]
+w2 = 21
+tip = .55 * 1.5 * w2  # насколько голова выступает за последнюю точку
+def small(u, v, d):
+    cx, cy = P(u, v)
+    half = .40 * U
+    return [(cx - d[0] * half, cy - d[1] * half), (cx + d[0] * (half - tip), cy + d[1] * (half - tip))]
+cols17 = ['#FF7A59', '#FFB020', '#2BB673', '#5B7FFF', '#2BB673', '#FFB020', '#FF7A59']
+for (u, v, d), c in zip(inner, cols17):
+    v17['layers'].append(dict(pts=small(u, v, d), w=w2, head=True, fill=c, hl=.55, hw=.75))
+for u, v, d in inner:
+    v18['layers'].append(dict(pts=small(u, v, d), w=w2, head=True, fill='#1D1E2C', hl=.55, hw=.75))
 for n, v in [('v17', v17), ('v18', v18)]:
     render_png(v, os.path.join(OUT, n + '.png'))
 
