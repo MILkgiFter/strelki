@@ -2,7 +2,7 @@
 // Верная стрелка — IQ растёт; ближе к концу игрок тупит: палец зависает над запертой стрелкой,
 // тап — красная вспышка, IQ падает. На третьей ошибке жизни кончаются — экран краснеет, IQ рушится, 💀.
 // Все числа и цвета — DEMO.iq в config.js.
-import { DEMO } from './config.js';
+import { DEMO, COLORS } from './config.js';
 import { pieces, isFree, cellXY } from './level.js';
 import { view } from './render.js';
 
@@ -30,6 +30,8 @@ export function initIq(st, tap) {
   // поле опускается: верхний отступ безопасной зоны + место под надпись монтажа (main.js читает --safe-t при resize)
   root.setProperty('--safe-t', `calc(env(safe-area-inset-top, 0px) + ${C.boardTop}px)`);
   window.dispatchEvent(new Event('resize'));
+  st.showBg = true; // подложка-силуэт под стрелками (в игре — настройка игрока, по умолчанию выкл.)
+  if (!COLORS.dark) COLORS.board = C.boardColor; // светлые темы: силуэт заметнее
 
   let iq = C.start; // цель
   let shown = C.start; // плавно догоняет цель
@@ -60,8 +62,9 @@ export function initIq(st, tap) {
     return [L.x + (x + 0.5) * L.cell, L.y + (y + 0.5) * L.cell];
   }
   let at = null; // клетка, где сейчас палец
+  const candidates = (blocked) => pieces(st.grid).filter((p) => !st.bumps.has(p.id) && isFree(st.grid, st.w, st.h, p) !== blocked);
   function pick(blocked) {
-    const list = pieces(st.grid).filter((p) => !st.bumps.has(p.id) && isFree(st.grid, st.w, st.h, p) !== blocked);
+    const list = candidates(blocked);
     if (!list.length) return null;
     if (!at) return list[Math.floor(Math.random() * list.length)];
     const near = list
@@ -98,7 +101,9 @@ export function initIq(st, tap) {
     let removed = 0;
     let k = 0; // номер следующей ошибки
     while (!job.cancel && !st.over) {
-      const due = k < C.mistakesAt.length && removed >= C.mistakesAt[k] * total;
+      // ошибка по плану — или раньше, если запертых стрелок осталось впритык (маленький уровень иначе успевает решиться)
+      const left = C.mistakesAt.length - k;
+      const due = left > 0 && (removed >= C.mistakesAt[k] * total || candidates(true).length <= left);
       let p = due ? pick(true) : null;
       const mistake = !!p;
       if (!p) p = pick(false);
