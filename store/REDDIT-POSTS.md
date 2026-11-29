@@ -31,6 +31,30 @@ Android: https://play.google.com/store/apps/details?id=io.github.milkgifter.stre
 I'd love honest feedback: where did it get boring or frustrating? Was the first level clear without the tutorial text?
 ```
 
+### r/playmygame — по их обязательному шаблону (29.11)
+Флер после публикации: **Browser** (или Mobile/Android). Платно — только по вторникам, у нас бесплатно.
+```
+Game Title: Arrows Escape: Maze Puzzle
+
+Playable Link: https://milkgifter.github.io/strelki/
+
+Platform: Browser (desktop & mobile), Android — https://play.google.com/store/apps/details?id=io.github.milkgifter.strelki
+
+Description:
+Arrows Escape is a calm logic puzzle. Every arrow on the board is a little snake that can only slide out the way its head is pointing, and only if nothing blocks the path. Tap the arrows in the right order to clear the maze. When the board is empty, the arrows turn out to have formed a picture: a heart, a cat, the Eiffel Tower and more.
+
+There are 200 levels (generated from a fixed seed, so everyone gets the same ones), from tiny warm-ups to giant boards with 200+ arrows where you can pinch to zoom. One wrong tap costs a heart, so it rewards thinking a move ahead rather than speed. There are also daily levels, a streak calendar, small tasks and a picture album to fill. It works offline and is translated into 15 languages.
+
+I'd really like feedback on the first five minutes: was it clear what to do, and where did it get boring or frustrating?
+
+Free to Play Status:
+[x] Free to play
+[ ] Demo/Key available
+[ ] Paid
+
+Involvement: I'm the solo developer of this game.
+```
+
 ## r/AndroidGaming
 Тип поста: видео. В этом сабе строгие правила для разработчиков (часто отдельный флер вроде «Dev» или «Self-promotion», лимит раз в N дней). Если в правилах есть еженедельная ветка для саморекламы, пиши туда, а не отдельным постом.
 
