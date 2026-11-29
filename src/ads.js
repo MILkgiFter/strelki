@@ -1,7 +1,7 @@
 // Реклама (п. 12.6, этап 13): только в Android/iOS-приложении (Capacitor + AdMob), на сайте её нет.
 // Реклама за награду — всегда по желанию игрока; между уровнями — редко и по уму (правила ADS в config, SPEC §8).
 // Ошибки рекламы никогда не ломают игру: не загрузилась — просто нет награды/паузы.
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { ADS } from './config.js';
 import { dayIndex } from './level.js';
 import { track, setAnalyticsConsent } from './analytics.js';
@@ -44,6 +44,29 @@ export async function showPrivacyOptions() {
   } catch {
     /* форма недоступна — ничего страшного */
   }
+  await applyAnalyticsConsent(); // игрок мог поменять выбор
+}
+
+// можно ли собирать аналитику. Без DOM — проверяется тестами.
+// status — статус UMP; purposes — строка IABTCF_PurposeConsents («1» на i-м месте — согласие на цель i+1).
+// OBTAINED значит лишь «игрок сделал выбор» (в т. ч. отказался), поэтому смотрим цель 1 «хранение на устройстве».
+export function analyticsAllowed(status, purposes = '') {
+  if (status === 'NOT_REQUIRED') return true; // вне ЕС/UK согласие не требуется
+  if (status === 'OBTAINED') return String(purposes).charAt(0) === '1';
+  return false; // REQUIRED / UNKNOWN / ошибка — не собираем
+}
+
+const Tcf = registerPlugin('Tcf'); // android/app/.../TcfPlugin.java
+async function applyAnalyticsConsent() {
+  let purposes = '';
+  if (consentStatus === 'OBTAINED') {
+    try {
+      purposes = (await Tcf.getPurposeConsents())?.value || '';
+    } catch {
+      /* старая сборка без плагина — считаем, что согласия нет */
+    }
+  }
+  setAnalyticsConsent(analyticsAllowed(consentStatus, purposes));
 }
 
 // счётчики показов: сегодня (для дневного лимита) и всего (спецпредложение — после нескольких реклам)
@@ -83,8 +106,8 @@ export async function initAds() {
     } catch {
       /* без формы реклама всё равно показывается неперсонализированной */
     }
-    // аналитика — только если согласие получено или закон его не требует (вне ЕС/UK)
-    setAnalyticsConsent(consentStatus === 'OBTAINED' || consentStatus === 'NOT_REQUIRED');
+    // аналитика — только если игрок согласился или закон согласия не требует (вне ЕС/UK)
+    await applyAnalyticsConsent();
     await plugin.initialize({ initializeForTesting: ADS.testing });
     ready = true;
   } catch {

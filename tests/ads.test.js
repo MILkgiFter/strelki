@@ -58,3 +58,19 @@ describe('умная реклама между уровнями (SPEC §8, эт�
     for (let lv = 1; lv < 300; lv++) expect(shouldInterstitial(lv, 99, true, Infinity, 9999, 0)).toBe(false);
   });
 });
+
+describe('согласие на аналитику (ЕС/UK, UMP + TCF)', async () => {
+  const { analyticsAllowed } = await import('../src/ads.js');
+  it('вне ЕС согласие не требуется — собираем', () => {
+    expect(analyticsAllowed('NOT_REQUIRED')).toBe(true);
+  });
+  it('выбор сделан: согласился — собираем, отказался — нет', () => {
+    expect(analyticsAllowed('OBTAINED', '1111111111')).toBe(true);
+    expect(analyticsAllowed('OBTAINED', '0000000000')).toBe(false);
+    expect(analyticsAllowed('OBTAINED', '0111111111')).toBe(false); // без цели 1 хранить нельзя
+    expect(analyticsAllowed('OBTAINED', '')).toBe(false); // строки нет — не собираем
+  });
+  it('выбор не сделан или неизвестен — не собираем', () => {
+    for (const s of ['REQUIRED', 'UNKNOWN', '', undefined]) expect(analyticsAllowed(s, '1111')).toBe(false);
+  });
+});
