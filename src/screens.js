@@ -11,6 +11,7 @@ import { toast, setMode } from './boosters-ui.js';
 import { maybeShowStreak } from './streak-ui.js';
 import { updateTasksButton } from './tasks-ui.js';
 import { updateEventCard } from './events-ui.js';
+import { portalGameplay } from './portal.js';
 
 // всё, что принадлежит main.js: состояние, прогресс, запуск уровней (progress и звёзды — через функции, они меняются)
 let st, startLevel, startDaily, closeOverlay, closeCoach, dailyDoneToday, totalStars, boost, saveBoost, updateHud;
@@ -326,6 +327,7 @@ export function initScreens(api) {
   $('to-menu').addEventListener('click', () => {
     unlock();
     sfx.click();
+    portalGameplay(false);
     showMenu();
   });
 }

@@ -258,3 +258,4 @@
 - 29.11 — Сборка 1.0.8 (код 8): недельные события + фикс согласия; app-release.aab 11,3 МБ, BUILD SUCCESSFUL. В Play ещё не загружена.
 - 29.11 — Разобран пример «PEAKEST game ad» (пародия на fail-рекламу, концовка-победа); концепт своего ролика «наконец-то он выиграл» — store/VIDEO-COMEBACK.md (без чужих мемов и музыки в файле).
 - 29.11 — Ролик «наконец-то он выиграл»: режим &iq&comeback (2 ошибки → «стоп…» → без ошибок с разгоном → IQ 250 👑), серия comeback-cat в record-demo (белая плашка-заголовок, надписи по фазам, QR через 2 с после победы). Файлы store/videos/comeback-cat-*.
+- 29.11 — Веб-порталы: src/portal.js (Яндекс SDK v2 / CrazyGames SDK v3: реклама, gameplay start/stop, ready, язык, тишина во время рекламы), сборки --mode yandex|crazy без AdMob/Firebase (native-stub, ID вырезаны), архивы tools/pack-portals.py, обложки/скриншоты/видео tools/make-portal-art.py + tools/shoot.mjs, тексты store/PORTALS.md.

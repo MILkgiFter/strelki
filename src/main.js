@@ -1,7 +1,7 @@
 // Состояние игры, уровень, победа/поражение, экраны, цикл. Ввод — input.js, камера — camera.js, бустеры — boosters-ui.js.
 import { GAME, ANIM, STARS, SOUND, CONFETTI, COLORS, SPLASH, ADMIN, BOOSTERS, DAILY, EVENTS, DEMO } from './config.js';
 import { initBoosters, grantForStars, grantSet, spend, BOOSTER_KINDS } from './boosters.js';
-import { t, shapeName, applyStatic, getLang, setLang, LANGS, langName } from './i18n.js';
+import { t, shapeName, applyStatic, getLang, setLang, LANGS, langName, langFor } from './i18n.js';
 import { sfx, unlock, setEnabled, isEnabled, music, setSfxVolume } from './sound.js';
 import { generate, findFree, probePiece, removePiece, pieces, isPiece, isLocked, analyze, dayIndex, dailyLevel, shapeById } from './level.js';
 import { render, safe } from './render.js';
@@ -15,6 +15,7 @@ import { initTasksUI, tasksOnEvent } from './tasks-ui.js';
 import { weekOf, eventOf, eventLevel, eventWin } from './events.js';
 import { initEventsUI, updateEventCard, currentEvent } from './events-ui.js';
 import { initAds, adsReady, showRewarded, betweenLevels } from './ads.js';
+import { PORTAL, portalLang, portalReady, portalGameplay, portalHappy } from './portal.js';
 import { initShopUI } from './shop-ui.js';
 import { initTutorial, startTutorial, tutorialFrame, tutorialFlew, tutorialBlocked } from './tutorial.js';
 import { maybeOfferAfterAd, previewOffer } from './offer-ui.js';
@@ -288,6 +289,7 @@ function tap(piece) {
   updateHud();
   if (st.lives <= 0) {
     st.over = true;
+    portalGameplay(false);
     st.loseAt = now + bump.dur + 150;
     updateHud();
   }
@@ -296,6 +298,8 @@ function tap(piece) {
 
 function win() {
   st.over = true;
+  portalGameplay(false);
+  portalHappy();
   showCoach(false); // не мешает финалу; не видели до конца — покажется на следующем уровне
   setMode(null);
   const stars = Math.max(1, Math.min(3, st.lives));
@@ -470,6 +474,8 @@ function lose() {
 
 // ---------- ввод, камера, бустеры (src/input.js, camera.js, boosters-ui.js) ----------
 initCamera(st, canvas);
+// порталам: «идёт игра» — с первого касания поля и до конца уровня (меню, победа, реклама — не игра)
+canvas.addEventListener('pointerdown', () => !st.over && portalGameplay(true));
 initInput(st, canvas, (p) => (st.mode === 'erase' ? erase(p) : tap(p)));
 initBoostersUI({ st, boost, saveBoost, updateHud });
 initTutorial(st);
@@ -477,7 +483,16 @@ if (IS_ADMIN) window.__offer = previewOffer; // админка: посмотре
 initStreakUI({ boost: () => boost, saveBoost, updateHud });
 initTasksUI({ boost: () => boost, saveBoost, updateHud });
 initEventsUI({ startEvent });
-initAds();
+initAds().then(() => {
+  if (!PORTAL) return;
+  // язык игры = язык портала (Яндекс проверяет это на модерации); сменить вручную можно в игре
+  const pl = langFor(portalLang()) || (portalLang() ? 'en' : '');
+  if (pl && pl !== getLang()) {
+    setLang(pl);
+    applyLang();
+  }
+  portalReady();
+});
 initGrowth();
 initAnalytics(getLang());
 initShopUI({ grant: (set) => { grantSet(boost, set); saveBoost(); updateHud(); } });
@@ -560,7 +575,7 @@ for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEv
 document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 
 // офлайн и «установить на главный экран»: service worker только в сборке (в dev мешал бы HMR)
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && !__PORTAL__ && 'serviceWorker' in navigator) { // на порталах игра в чужом iframe — без офлайн-кэша
   window.addEventListener('load', () => navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {}));
 }
 // перенос окна на монитор с другой плотностью пикселей не всегда даёт resize

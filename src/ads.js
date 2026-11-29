@@ -5,6 +5,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { ADS } from './config.js';
 import { dayIndex } from './level.js';
 import { track, setAnalyticsConsent } from './analytics.js';
+import { PORTAL, initPortal, portalInterstitial, portalRewarded } from './portal.js';
 
 let plugin = null;
 let events = null;
@@ -93,6 +94,10 @@ function countShown() {
 }
 
 export async function initAds() {
+  if (PORTAL) {
+    ready = await initPortal(); // реклама портала вместо AdMob; правила частоты — те же (shouldInterstitial)
+    return;
+  }
   if (!Capacitor.isNativePlatform()) return;
   try {
     const m = await import('@capacitor-community/admob');
@@ -120,7 +125,8 @@ export async function showRewarded() {
   if (!ready) return false;
   let earned = false;
   let sub = null;
-  try {
+  if (PORTAL) earned = await portalRewarded();
+  else try {
     sub = await plugin.addListener(events.Rewarded, () => (earned = true));
     await plugin.prepareRewardVideoAd({ adId: unit('rewardedId'), isTesting: ADS.testing });
     const r = await plugin.showRewardVideoAd();
@@ -146,8 +152,12 @@ export async function betweenLevels(level) {
   sinceAd = 0;
   lastAdAt = now;
   try {
-    await plugin.prepareInterstitial({ adId: unit('interstitialId'), isTesting: ADS.testing });
-    await plugin.showInterstitial();
+    if (PORTAL) {
+      if (!(await portalInterstitial())) return false;
+    } else {
+      await plugin.prepareInterstitial({ adId: unit('interstitialId'), isTesting: ADS.testing });
+      await plugin.showInterstitial();
+    }
     countShown();
     track('ad_interstitial', { level });
     return true;

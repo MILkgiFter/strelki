@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-*/
 .env
 .env.*
 # референсы — чужие скриншоты, в публичный репозиторий не кладём
@@ -22,3 +23,4 @@ android/app/google-services.json
 
 # ролики (генерируются tools/record-demo.mjs)
 store/videos/
+store/portals/

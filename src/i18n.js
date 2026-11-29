@@ -387,10 +387,17 @@ function fromNavigator() {
   const list = (typeof navigator !== 'undefined' && (navigator.languages?.length ? navigator.languages : [navigator.language])) || [];
   for (const raw of list) {
     const code = String(raw || '').toLowerCase().split('-')[0];
-    if (LANGS.includes(code)) return code;
-    if (['uk', 'be', 'kk', 'ky', 'uz', 'tg'].includes(code)) return 'ru';
+    const l = langFor(code);
+    if (l) return l;
   }
   return 'en';
+}
+// код языка (ISO 639-1) → наш: свой язык, русскоязычные соседи → ru, иначе '' (портал Яндекс Игр тоже через это)
+export function langFor(code) {
+  const c = String(code || '').toLowerCase().split('-')[0];
+  if (LANGS.includes(c)) return c;
+  if (['uk', 'be', 'kk', 'ky', 'uz', 'tg'].includes(c)) return 'ru';
+  return '';
 }
 function detect() {
   try {

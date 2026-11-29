@@ -281,17 +281,28 @@ export const COLLECTIONS = {
 // testing: true — показываются тестовые ролики Google (показы/клики по своей настоящей рекламе
 // при разработке запрещены правилами AdMob). Перед выпуском в стор: testing: false.
 // ID приложения (real.appId) прописан и в android/app/src/main/res/values/strings.xml (admob_app_id).
+// Веб-порталы (src/portal.js): адреса SDK. Яндекс отдаёт свой SDK с того же адреса, где лежит игра.
+export const PORTAL = {
+  yandexSdk: '/sdk.js',
+  crazySdk: 'https://sdk.crazygames.com/crazygames-sdk-v3.js',
+};
+
 export const ADS = {
   testing: false, // настоящая реклама (2026-11-24, перед открытым выпуском); свои объявления не нажимать
-  real: {
-    appId: 'ca-app-pub-7222055770291725~5642118498',
-    rewardedId: 'ca-app-pub-7222055770291725/5450546801', // strelki_rewarded
-    interstitialId: 'ca-app-pub-7222055770291725/4638534727', // strelki_interstitial
-  },
-  test: {
-    rewardedId: 'ca-app-pub-3940256099942544/5224354917', // тестовый ролик за награду Google
-    interstitialId: 'ca-app-pub-3940256099942544/1033173712', // тестовая реклама между уровнями Google
-  },
+  // в сборках для веб-порталов ID AdMob не попадают в архив (порталы разрешают только свою рекламу)
+  ...(typeof __PORTAL__ !== 'undefined' && __PORTAL__
+    ? { real: {}, test: {} }
+    : {
+        real: {
+          appId: 'ca-app-pub-7222055770291725~5642118498',
+          rewardedId: 'ca-app-pub-7222055770291725/5450546801', // strelki_rewarded
+          interstitialId: 'ca-app-pub-7222055770291725/4638534727', // strelki_interstitial
+        },
+        test: {
+          rewardedId: 'ca-app-pub-3940256099942544/5224354917', // тестовый ролик за награду Google
+          interstitialId: 'ca-app-pub-3940256099942544/1033173712', // тестовая реклама между уровнями Google
+        },
+      }),
   // умная реклама между уровнями (этап 13): первые уровни чистые — игра затягивает, потом мягкий ритм
   interstitialFrom: 12, // не раньше этого уровня
   interstitialEvery: 2, // не чаще раза в столько пройденных уровней (с уровня rampUntil)

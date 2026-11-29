@@ -922,8 +922,23 @@ if (typeof document !== 'undefined') {
         if (document.hidden && ctx.state === 'running') ctx.suspend();
       }, MUSIC.fadeOut * 1000 + 200);
     } else {
+      if (adPaused) return; // идёт реклама портала — звук вернёт pauseForAd(false)
       if (ctx.state === 'suspended') ctx.resume();
       musicRun();
     }
   });
+}
+
+// реклама портала (Яндекс Игры, CrazyGames): на время ролика вся игра молчит — требование порталов
+let adPaused = false;
+export function pauseForAd(on) {
+  adPaused = !!on;
+  if (!ctx || !engine) return;
+  if (adPaused) {
+    engine.music.stop();
+    if (ctx.state === 'running') ctx.suspend();
+  } else if (typeof document === 'undefined' || !document.hidden) {
+    if (ctx.state === 'suspended') ctx.resume();
+    musicRun();
+  }
 }
