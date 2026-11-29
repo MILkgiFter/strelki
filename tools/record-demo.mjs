@@ -20,12 +20,21 @@ const VITE_PORT = 5199;
 const SERIES = {
   'iq-moon': { query: '?demo=15&iq&shape=moon', hook: { ru: ['ТОЛЬКО 1% ДОЙДЁТ 🌙', 'до конца этого уровня'], en: ['ONLY 1% FINISH THIS 🌙', 'tiny level, big brain'] } },
   'iq-star': { query: '?demo=13&iq&shape=starry', hook: { ru: ['ТВОЙ IQ ВЫШЕ? ⭐', 'чем у этого игрока'], en: ['IS YOUR IQ HIGHER? ⭐', 'than this player’s'] } },
+  // «наконец-то он выиграл» (store/VIDEO-COMEBACK.md): белая плашка-заголовок весь ролик + надписи по фазам
+  'comeback-cat': {
+    query: '?demo=14&iq&comeback&shape=cat',
+    comeback: {
+      ru: { band: ['НАКОНЕЦ-ТО реклама,', 'где он ПОБЕЖДАЕТ 😭'], hook: 'Опять тупая реклама 🙄', hold: ['стоп… ✋', 'дай ему доделать 🍳'], end: ['ОН РЕАЛЬНО СМОГ 😭', 'это настоящая игра'], cover: ['НАКОНЕЦ-ТО ПОБЕДА 😭', 'реклама без обмана', 'IQ 250 👑'] },
+      en: { band: ['FINALLY a puzzle ad', 'where he actually WINS 😭'], hook: 'Another stupid puzzle ad 🙄', hold: ['hold on… ✋', 'let him cook 🍳'], end: ['HE ACTUALLY DID IT 😭', 'real gameplay, no fake'], cover: ['FINALLY HE WINS 😭', 'a puzzle ad that isn’t fake', 'IQ 250 👑'] },
+    },
+  },
   'iq-bolt': { query: '?demo=11&iq&shape=lightning', hook: { ru: ['СПОРИМ, ОШИБЁШЬСЯ? ⚡', 'смотри до конца'], en: ['BET YOU’D FAIL TOO ⚡', 'watch till the end'] } },
 };
 const ARG = process.argv[2];
 const ALL_SERIES = ARG === '--series';
 const ONLY_CAPTIONS = ARG === '--captions';
 const NAME = ONLY_CAPTIONS ? process.argv[3] || 'iq-heart' : SERIES[ARG] ? ARG : process.argv[3] || 'iq-heart';
+const COMEBACK = !!SERIES[NAME]?.comeback;
 const QUERY = (!ONLY_CAPTIONS && ARG && !SERIES[ARG] && ARG) || SERIES[NAME]?.query || '?demo&iq&shape=lovely';
 const URL_ = `http://127.0.0.1:${VITE_PORT}/` + QUERY;
 const OUT = path.join(ROOT, 'store', 'videos');
@@ -47,6 +56,8 @@ const TEXTS = {
 // тексты ролика: общие + крючок серии (он же заголовок обложки)
 const textsFor = (lang) => {
   const base = TEXTS[lang];
+  const cb = SERIES[NAME]?.comeback?.[lang];
+  if (cb) return { ...base, cb, cover: cb.cover };
   const hook = SERIES[NAME]?.hook?.[lang];
   return hook ? { ...base, hook, cover: [hook[0], hook[1], base.cover[2]] } : base;
 };
@@ -166,20 +177,28 @@ async function take(c, dir) {
   await sleep(1200); // секунда «до» — поле и IQ 100
   await evaluate(c, `document.querySelector('.demo-catch').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`);
   let death = 0;
+  const marks = {}; // камбэк: начало и конец паузы «стоп…», победа (с, как у кадров)
   const t0 = Date.now();
   while (Date.now() - t0 < 60000) {
-    const [dead, won] = await evaluate(c, `[document.body.classList.contains('iq-dead'), !document.getElementById('finale').hidden]`);
+    const [dead, win, hold, fin] = await evaluate(c, `['iq-dead', 'iq-win', 'iq-hold'].map((k) => document.body.classList.contains(k)).concat(!document.getElementById('finale').hidden)`);
+    const now = Date.now() / 1000;
+    if (hold && !marks.hold) marks.hold = now;
+    if (!hold && marks.hold && !marks.cook) marks.cook = now;
     if (dead) {
-      death = Date.now() / 1000;
+      death = now;
       break;
     }
-    if (won) break;
+    if (win || (!COMEBACK && fin)) {
+      marks.win = now;
+      break;
+    }
     await sleep(80);
   }
-  await sleep(3200); // после краха — подержать 💀
+  await sleep(COMEBACK ? 4200 : 3200); // после краха — подержать 💀, после победы — картинку и конфетти
   const audio = await evaluate(c, 'window.__rec?.stop()');
   await c.send('Page.stopScreencast');
   take.dir = null;
+  if (COMEBACK) return !death && marks.win && marks.cook ? { frames, marks, audio } : null;
   return death ? { frames, death, audio } : null;
 }
 
@@ -249,7 +268,43 @@ async function covers(c, tmp) {
   }
 }
 
+// камбэк: белая плашка-заголовок сверху весь ролик (как в мемных «реакциях на рекламу») + надписи по фазам
+const CB_BAND = 92; // css px — как DEMO.iq.comeback.bandTop
+const CB_QR_AFTER = 2; // с после победы до QR-кода
+const plateHtml = (lines, top, size) => `<div style="position:fixed;left:0;right:0;top:${top}px;text-align:center;white-space:nowrap">
+ <div class="plate" style="display:inline-block;padding:6px 16px 8px;border-radius:16px;background:rgba(14,14,22,.82);box-shadow:0 4px 14px rgba(0,0,0,.25);
+  font-family:'Segoe UI Black','Arial Black',Impact,sans-serif;font-weight:900;color:#fff;line-height:1.15">
+  ${lines.map((l, i) => `<div class="fit" style="font-size:${size[Math.min(i, 1)]}px${i ? ';margin-top:2px;opacity:.9' : ''}">${l}</div>`).join('')}</div></div>`;
+const page = (body) => `<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:transparent">${body}</body></html>`;
+async function comebackCaptions(c, tmp, m) {
+  const clean = path.join(OUT, `${NAME}-clean.mp4`);
+  await covers(c, tmp);
+  for (const lang of LANGS) {
+    const tx = textsFor(lang);
+    const f = (n) => path.join(tmp, `${lang}-${n}.png`);
+    await renderPng(c, page(`<div style="position:fixed;left:0;right:0;top:0;height:${CB_BAND}px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12);display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;box-sizing:border-box">
+ <div class="plate" style="text-align:center;white-space:nowrap;font-family:'Segoe UI Black','Arial Black',Impact,sans-serif;font-weight:900;color:#111;line-height:1.15">
+  <div class="fit" style="font-size:22px">${tx.cb.band[0]}</div><div class="fit" style="font-size:22px">${tx.cb.band[1]}</div></div></div>`), f('band'));
+    await renderPng(c, page(plateHtml([tx.cb.hook], Math.round(H * 0.27), [21, 17])), f('hook'));
+    await renderPng(c, page(plateHtml(tx.cb.hold, Math.round(H * 0.42), [34, 26])), f('hold'));
+    // «он реально смог» — под шкалой IQ (👑 видно), QR — позже, когда картинку уже рассмотрели
+    await renderPng(c, page(plateHtml(tx.cb.end, Math.round(H * 0.25), [26, 17])), f('end'));
+    await renderPng(c, page(`<div style="position:fixed;left:0;right:0;top:${Math.round(H * 0.4)}px;text-align:center">
+ <div style="display:inline-block;padding:12px 12px 10px;border-radius:20px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.3);font-family:'Segoe UI',Arial,sans-serif;color:#1b1b24">
+  ${qrSvg(PLAY_URL, 150)}
+  <div style="font-size:17px;font-weight:900;margin-top:4px">${tx.qr[0]}</div><div style="font-size:13px;font-weight:600;opacity:.7">▶ ${tx.qr[1]}</div></div></div>`), f('qr'));
+    const out = path.join(OUT, `${NAME}-${lang}.mp4`);
+    const { hold, cook, win } = m;
+    ffmpeg(['-i', clean, '-i', f('band'), '-i', f('hook'), '-i', f('hold'), '-i', f('end'), '-i', f('qr'), '-filter_complex',
+      `[0][1]overlay=0:0[a];[a][2]overlay=0:0:enable='lt(t,${hold})'[b];[b][3]overlay=0:0:enable='between(t,${hold},${cook})'[c];` +
+      `[c][4]overlay=0:0:enable='gte(t,${win})'[d];[d][5]overlay=0:0:enable='gte(t,${win + CB_QR_AFTER})',format=yuv420p[v]`,
+      '-map', '[v]', '-map', '0:a?', '-c:a', 'copy', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart', out]);
+    console.log('→', path.relative(ROOT, out));
+  }
+}
+
 async function captions(c, tmp, cut) {
+  if (cut && typeof cut === 'object') return comebackCaptions(c, tmp, cut);
   const clean = path.join(OUT, `${NAME}-clean.mp4`);
   await covers(c, tmp);
   for (const lang of LANGS) {
@@ -317,13 +372,15 @@ async function main() {
     for (let i = 1; i <= 4 && !shot; i++) {
       console.log(`дубль ${i}…`);
       shot = await take(c, path.join(tmp, `take${i}`));
-      if (!shot) console.log('  игрок случайно прошёл уровень — переснимаю');
+      if (!shot) console.log(COMEBACK ? '  камбэк не получился — переснимаю' : '  игрок случайно прошёл уровень — переснимаю');
     }
-    if (!shot) throw new Error('за 4 дубля проигрыша не вышло — возьми уровень побольше (?demo=N)');
-    const { frames, death, audio } = shot;
+    if (!shot) throw new Error(COMEBACK ? 'за 4 дубля камбэка не вышло — проверь DEMO.iq.comeback' : 'за 4 дубля проигрыша не вышло — возьми уровень побольше (?demo=N)');
+    const { frames, death, marks, audio } = shot;
     const start = frames[0].t;
     const dur = frames[frames.length - 1].t - start;
-    console.log(`кадров ${frames.length} за ${dur.toFixed(1)} с (≈${(frames.length / dur).toFixed(0)} fps), крах на ${(death - start).toFixed(1)} с`);
+    const at = (t) => (t - start).toFixed(1);
+    console.log(`кадров ${frames.length} за ${dur.toFixed(1)} с (≈${(frames.length / dur).toFixed(0)} fps), ` +
+      (COMEBACK ? `«стоп» ${at(marks.hold)}–${at(marks.cook)} с, победа ${at(marks.win)} с` : `крах на ${at(death)} с`));
     const gaps = frames.slice(1).map((f, i) => f.t - frames[i].t);
     console.log(`  пауз между кадрами > 50 мс: ${gaps.filter((g) => g > 0.05).length}, самая длинная ${(Math.max(...gaps) * 1000).toFixed(0)} мс`);
     if (process.env.GAPS) console.log(gaps.map((g, i) => [frames[i].t - start, g]).filter(([, g]) => g > 0.04).map(([t, g]) => `${t.toFixed(2)}+${(g * 1000).toFixed(0)}`).join(' '));
@@ -354,7 +411,8 @@ async function main() {
     }
     console.log('→', path.relative(ROOT, clean));
 
-    const cut = +(death - start + 0.35).toFixed(2);
+    const rel = (t, d = 0) => +(t - start + d).toFixed(2);
+    const cut = COMEBACK ? { hold: rel(marks.hold), cook: rel(marks.cook), win: rel(marks.win, 0.6) } : rel(death, 0.35);
     fs.writeFileSync(path.join(OUT, `${NAME}.json`), JSON.stringify({ cut }));
     await captions(c, tmp, cut);
     c.close();

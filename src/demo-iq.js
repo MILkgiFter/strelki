@@ -1,7 +1,8 @@
 // Ролик «IQ-шкала» (?demo=N&iq): «игрок» решает уровень, палец ходит по стрелкам.
 // Верная стрелка — IQ растёт; ближе к концу игрок тупит: палец зависает над запертой стрелкой,
 // тап — красная вспышка, IQ падает. На третьей ошибке жизни кончаются — экран краснеет, IQ рушится, 💀.
-// Все числа и цвета — DEMO.iq в config.js.
+// &comeback — «наконец-то он выиграл»: две ошибки в начале, пауза «стоп…» (класс iq-hold на body), дальше без ошибок
+// и всё быстрее до картинки, IQ переполняет шкалу (iq-win). Все числа и цвета — DEMO.iq в config.js.
 import { DEMO } from './config.js';
 import { pieces, isFree, cellXY } from './level.js';
 import { view } from './render.js';
@@ -10,7 +11,9 @@ const C = DEMO.iq;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rnd = ([a, b]) => a + Math.random() * (b - a);
 
-export function initIq(st, tap) {
+export function initIq(st, tap, comeback = false) {
+  const CB = comeback ? C.comeback : null;
+  const plan = CB ? CB.mistakesAt : C.mistakesAt;
   const add = (cls, html = '') => {
     const el = document.createElement('div');
     el.className = 'demo-ui ' + cls;
@@ -19,7 +22,7 @@ export function initIq(st, tap) {
     return el;
   };
   const flash = add('iq-flash');
-  const meter = add('iq-meter', '<div class="iq-num">IQ <b>100</b><span class="iq-skull">💀</span></div><div class="iq-bar"><i></i></div>');
+  const meter = add('iq-meter', '<div class="iq-num">IQ <b>100</b><span class="iq-skull">💀</span><span class="iq-crown">👑</span></div><div class="iq-bar"><i></i></div>');
   const hand = add('demo-hand', '<div class="demo-ring"></div><div class="demo-finger">👆</div>');
   const num = meter.querySelector('b');
   const fill = meter.querySelector('i');
@@ -28,7 +31,11 @@ export function initIq(st, tap) {
   root.setProperty('--iq-flash', C.flashColor);
   root.setProperty('--iq-dead', C.deadColor);
   // поле опускается: верхний отступ безопасной зоны + место под надпись монтажа (main.js читает --safe-t при resize)
-  root.setProperty('--safe-t', `calc(env(safe-area-inset-top, 0px) + ${C.boardTop}px)`);
+  root.setProperty('--safe-t', `calc(env(safe-area-inset-top, 0px) + ${CB ? CB.boardTop : C.boardTop}px)`);
+  if (CB) {
+    document.body.classList.add('iq-comeback');
+    root.setProperty('--iq-band', `${CB.bandTop}px`);
+  }
   window.dispatchEvent(new Event('resize'));
 
   let iq = C.start; // цель
@@ -88,7 +95,7 @@ export function initIq(st, tap) {
     iq = shown = C.start;
     speed = C.tween;
     at = null;
-    document.body.classList.remove('iq-dead');
+    document.body.classList.remove('iq-dead', 'iq-hold', 'iq-win');
     hand.classList.remove('on');
     hand.style.transitionDuration = '0ms';
     hand.style.transform = `translate(${window.innerWidth / 2}px, ${window.innerHeight + 80}px)`;
@@ -96,15 +103,16 @@ export function initIq(st, tap) {
 
   async function run(job) {
     const total = st.list.length;
-    const gain = (C.peak - C.start) / Math.max(1, total * C.mistakesAt[C.mistakesAt.length - 1]);
+    let gain = (CB ? CB.preGain : C.peak - C.start) / Math.max(1, total * plan[plan.length - 1]);
     const pace = Math.min(1, C.refSnakes / total);
     let removed = 0;
     let k = 0; // номер следующей ошибки
+    let cooking = false; // после паузы «стоп…» — без ошибок и всё быстрее
     while (!job.cancel && !st.over) {
       // ошибка по плану — или раньше, если запертых стрелок осталось впритык: один ход может освободить сразу несколько,
       // и маленький уровень успевает решиться без ошибок
-      const left = C.mistakesAt.length - k;
-      const due = left > 0 && (removed >= C.mistakesAt[k] * total || candidates(true, true).length <= left + C.spareBlocked);
+      const left = plan.length - k;
+      const due = left > 0 && (removed >= plan[k] * total || candidates(true, true).length <= left + C.spareBlocked);
       let p = due ? pick(true) : null;
       if (due && !p && candidates(true, true).length) {
         await sleep(100); // запертая стрелка ещё качается после удара — подождать, а не решать дальше
@@ -117,7 +125,8 @@ export function initIq(st, tap) {
         continue;
       }
       // перед ошибкой палец медленно ползёт и зависает — «тупит»
-      await moveTo(p, mistake ? C.hesitateMs : rnd(C.stepMs) * pace);
+      const fast = cooking ? CB.fastFrom + (CB.fastTo - CB.fastFrom) * Math.min(1, removed / total) : 1;
+      await moveTo(p, mistake ? C.hesitateMs : rnd(C.stepMs) * pace * fast);
       if (job.cancel) return;
       const lives = st.lives;
       tap(p);
@@ -136,11 +145,24 @@ export function initIq(st, tap) {
           return;
         }
         await sleep(C.afterMistakeMs);
+        if (CB && k === plan.length) {
+          // «стоп… дай ему доделать»: палец замер, дальше — камбэк
+          document.body.classList.add('iq-hold');
+          await sleep(CB.holdMs);
+          document.body.classList.remove('iq-hold');
+          cooking = true;
+          gain = (CB.winIq - iq) / Math.max(1, total - removed);
+        }
       } else {
         removed++;
         iq += gain;
         pop(meter, 'up');
       }
+    }
+    if (CB && st.over && st.lives > 0) {
+      iq = CB.winIq;
+      document.body.classList.add('iq-win');
+      hand.classList.remove('on');
     }
   }
 

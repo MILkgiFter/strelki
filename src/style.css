@@ -597,6 +597,11 @@ body.demo .demo-catch { position: fixed; inset: 0; z-index: 50; cursor: pointer;
 .iq-num b { display: inline-block; min-width: 2.4ch; text-align: left; font-variant-numeric: tabular-nums; }
 .iq-skull { display: none; margin-left: 4px; }
 body.iq-dead .iq-skull { display: inline; }
+.iq-crown { display: none; margin-left: 4px; }
+body.iq-win .iq-crown { display: inline; }
+body.iq-comeback .iq-meter { top: calc(env(safe-area-inset-top, 0px) + var(--iq-band) + 6px); }
+body.iq-win .iq-num { color: #F5B301 !important; }
+body.iq-win .iq-bar i { background: #F5B301 !important; }
 .iq-bar { height: 14px; margin-top: 6px; border-radius: 7px; background: rgba(0, 0, 0, 0.12); overflow: hidden; }
 .iq-bar i { display: block; height: 100%; width: 50%; border-radius: inherit; }
 .iq-meter.up b { animation: iq-up 0.25s ease-out; }

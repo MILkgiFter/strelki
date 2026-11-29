@@ -1,7 +1,7 @@
 // Демо-режим для записи роликов: адрес ?demo или ?demo=N (начать с уровня N).
 // Интерфейс скрыт, уровень проходится сам в ровном темпе «волной» от стрелки к соседней,
 // в конце собирается картинка с названием. Прогресс игрока не сохраняется (как в админке).
-// &shape=cat — та же сложность уровня N, но с выбранной картинкой (плюс фигуры только для роликов: lovely, starry). &iq — ролик «IQ-шкала» (demo-iq.js).
+// &shape=cat — та же сложность уровня N, но с выбранной картинкой (плюс фигуры только для роликов: lovely, starry). &iq — ролик «IQ-шкала» (demo-iq.js), &iq&comeback — «наконец-то он выиграл».
 // Управление: тап или пробел — старт / пауза / дальше; → или N — следующий уровень, ← — предыдущий, R — заново.
 // В режиме &iq паузы нет, тап после конца — тот же уровень заново.
 import { DEMO } from './config.js';
@@ -41,7 +41,7 @@ const DEMO_SHAPES = {
 export function initDemo({ st, startLevel, tap }) {
   const q = new URLSearchParams(location.search);
   const shape = DEMO_SHAPES[q.get('shape')] || shapeById(q.get('shape')) || null;
-  const iq = q.has('iq') ? initIq(st, tap) : null;
+  const iq = q.has('iq') ? initIq(st, tap, q.has('comeback')) : null;
   document.body.classList.add('demo');
   const catcher = document.createElement('div');
   catcher.className = 'demo-catch';

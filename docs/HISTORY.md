@@ -257,3 +257,4 @@
 - 29.11 — assembleDebug с TcfPlugin: BUILD SUCCESSFUL (Gradle из терминала пользователя, JAVA_HOME = jbr Android Studio).
 - 29.11 — Сборка 1.0.8 (код 8): недельные события + фикс согласия; app-release.aab 11,3 МБ, BUILD SUCCESSFUL. В Play ещё не загружена.
 - 29.11 — Разобран пример «PEAKEST game ad» (пародия на fail-рекламу, концовка-победа); концепт своего ролика «наконец-то он выиграл» — store/VIDEO-COMEBACK.md (без чужих мемов и музыки в файле).
+- 29.11 — Ролик «наконец-то он выиграл»: режим &iq&comeback (2 ошибки → «стоп…» → без ошибок с разгоном → IQ 250 👑), серия comeback-cat в record-demo (белая плашка-заголовок, надписи по фазам, QR через 2 с после победы). Файлы store/videos/comeback-cat-*.
