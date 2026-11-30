@@ -59,3 +59,5 @@ Tap an arrow and it slides out in the direction its head points, if nothing is i
 8. Сначала будет **Basic Launch** (реклама выключена, проверяют метрики), потом — Full с рекламой.
 
 Проверка локально: `npx vite preview --mode crazy --port 4174` → SDK в режиме local (вместо рекламы — заглушка).
+
+Рекламные видео Яндекса (9:16 или 16:9, до 20 шт.): без упоминаний Google Play — `store/portals/promo-iq-heart-ru|en.mp4` (ролик «IQ-сердце», концовка с QR заменена кадрами из `iq-heart-clean.mp4`).
