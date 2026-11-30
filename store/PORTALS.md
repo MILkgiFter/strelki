@@ -50,7 +50,7 @@ Tap an arrow and it slides out in the direction its head points, if nothing is i
 
 ## CrazyGames — https://developer.crazygames.com/ → Submit game
 1. 👤 Регистрация (Google/почта) → «Upload a game» → HTML5.
-2. Файлы: `strelki-crazygames.zip` (index.html в корне, 15 файлов, < 1 МБ).
+2. Файлы: архивы не принимают — «Select folder» → `store/portals/crazygames-upload` (её делает `pack-portals.py`).
 3. Обложки: `en/cover-1920x1080.png` (landscape), `en/cover-800x1200.png` (portrait), `en/cover-800x800.png` (square).
 4. Видео-превью (без звука, 15–20 с): `video-16x9.mp4` (landscape), `video-2x3.mp4` (portrait).
 5. Mobile: да, ориентация портретная (на ПК игра тоже работает). Управление: мышь / касание.

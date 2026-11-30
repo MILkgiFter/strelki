@@ -5,6 +5,7 @@
 sw.js (офлайн-кэш сайта) в архив не кладём — на порталах игра в чужом iframe и он не регистрируется.
 """
 import os
+import shutil
 import subprocess
 import zipfile
 
@@ -32,6 +33,12 @@ def main():
                     z.write(os.path.join(d, f), rel)
                     n += 1
         print(f'{name}: {n} файлов, {os.path.getsize(zpath) // 1024} КБ')
+        # CrazyGames не принимает архивы — та же сборка папкой (в форме: «Select folder» → эта папка)
+        if mode == 'crazy':
+            folder = os.path.join(OUT, 'crazygames-upload')
+            shutil.rmtree(folder, ignore_errors=True)
+            zipfile.ZipFile(zpath).extractall(folder)
+            print('папка для загрузки:', folder)
 
 
 if __name__ == '__main__':
