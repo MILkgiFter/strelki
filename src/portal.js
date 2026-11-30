@@ -19,8 +19,13 @@ function loadScript(src) {
   });
 }
 
-// true — SDK готов, реклама доступна
-export async function initPortal() {
+// true — SDK готов, реклама доступна. Один раз: повторный вызов возвращает тот же результат (boot.js и ads.js)
+let started = null;
+export function initPortal() {
+  if (!started) started = start();
+  return started;
+}
+async function start() {
   if (!PORTAL) return false;
   // порталы требуют: никакого меню браузера по долгому нажатию / правой кнопке поверх игры
   document.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -41,6 +46,29 @@ export async function initPortal() {
     sdk = null;
     return false;
   }
+}
+
+// CrazyGames: прогресс — через их модуль Data (SDK.data, тот же интерфейс, что у localStorage), иначе он
+// не переносится между устройствами и может стираться. Все модули игры пишут в localStorage напрямую, поэтому
+// перенаправляем только ключи игры (strelki.*) — до загрузки игры (src/boot.js). Свои ключи SDK хранит
+// в том же localStorage — их не трогаем, иначе запись SDK уходила бы сама в себя. SDK нет — обычный localStorage.
+const OUR = (k) => typeof k === 'string' && k.startsWith('strelki.');
+export function useCrazyData() {
+  const data = PORTAL === 'crazy' ? sdk?.data : null;
+  if (!data || typeof localStorage === 'undefined') return false;
+  const P = Storage.prototype;
+  const orig = { get: P.getItem, set: P.setItem, del: P.removeItem };
+  const ours = (s, k) => s === localStorage && OUR(k);
+  P.getItem = function (k) {
+    return ours(this, k) ? data.getItem(k) : orig.get.call(this, k);
+  };
+  P.setItem = function (k, v) {
+    return ours(this, k) ? data.setItem(k, String(v)) : orig.set.call(this, k, v);
+  };
+  P.removeItem = function (k) {
+    return ours(this, k) ? data.removeItem(k) : orig.del.call(this, k);
+  };
+  return true;
 }
 
 // язык портала (код ISO 639-1) или '' — если портал его не сообщает

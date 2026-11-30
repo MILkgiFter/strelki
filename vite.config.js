@@ -17,5 +17,7 @@ export default ({ mode }) => {
     define: { __PORTAL__: JSON.stringify(portal) },
     resolve: { alias: portal ? Object.fromEntries(NATIVE.map((m) => [m, stub])) : {} },
     build: { outDir: portal ? `dist-${portal}` : 'dist' },
+    // CrazyGames: сначала SDK и их хранилище прогресса, потом игра (src/boot.js); остальные сборки — main.js напрямую
+    plugins: portal === 'crazy' ? [{ name: 'crazy-boot', transformIndexHtml: { order: 'pre', handler: (html) => html.replace('/src/main.js', '/src/boot.js') } }] : [],
   };
 };
