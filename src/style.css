@@ -204,7 +204,7 @@ body {
 /* ---------- логотип: плитки-стрелки и «пузырчатое» слово ---------- */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .brand { position: relative; padding: 46px 40px; }
-.word { display: flex; justify-content: center; font-size: min(64px, 14vw); font-weight: 900; line-height: 1; letter-spacing: 1px; }
+.word { display: flex; justify-content: center; font-size: calc(min(64px, 14vw) * var(--wk, 1)); font-weight: 900; line-height: 1; letter-spacing: 1px; } /* --wk: длинное название мельче (main.js renderWords) */
 .word span {
   display: inline-block;
   /* белая обводка + мягкая «объёмная» тень */
@@ -232,7 +232,7 @@ body {
 .t4 { background: #A76BFF; right: 10px; bottom: 6px; rotate: -9deg; animation-delay: .9s; }
 @keyframes tile-bob { 50% { translate: 0 -7px; } }
 .brand-small { padding: 38px 34px; margin-bottom: 4px; }
-.brand-small .word { font-size: min(48px, 11vw); }
+.brand-small .word { font-size: calc(min(48px, 11vw) * var(--wk, 1)); }
 .brand-small .tile { width: 42px; height: 42px; font-size: 24px; border-radius: 12px; }
 
 .lang-btn {

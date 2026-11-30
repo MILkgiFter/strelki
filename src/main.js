@@ -629,8 +629,10 @@ function graphemes(s) {
 // «пузырчатое» слово логотипа: буквы разных цветов, выпрыгивают по очереди
 function renderWords() {
   const colors = [...Object.values(COLORS.dir), COLORS.hint];
+  const word = graphemes(t('title'));
   document.querySelectorAll('[data-word]').forEach((el) => {
-    el.innerHTML = graphemes(t('title'))
+    el.style.setProperty('--wk', Math.min(1, 10 / word.length)); // «Arrows Escape» (13) не вылезает за край узкого телефона
+    el.innerHTML = word
       .map((ch, i) => `<span style="color:${colors[i % colors.length]};animation-delay:${i * 0.07}s, ${i * 0.15}s">${ch}</span>`)
       .join('');
   });

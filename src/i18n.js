@@ -175,7 +175,7 @@ const T = {
     },
   },
   en: {
-    title: 'Arrows',
+    title: 'Arrows Escape', // как в Google Play и на порталах (CrazyGames требует совпадения с названием в игре)
     loading: 'Loading…',
     tapToSkip: 'tap to start',
     level: (n) => `Level ${n}`,
