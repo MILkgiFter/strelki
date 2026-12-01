@@ -62,7 +62,8 @@ function kindPerm(kr) {
 }
 
 export function shapeFor(levelNum) {
-  if (levelNum <= RHYTHM.introLevels) return RECT;
+  const intro = RHYTHM.introShapes?.[levelNum];
+  if (levelNum <= RHYTHM.introLevels) return intro ? SHAPES.find((s) => s.id === intro.shape) : RECT;
   const k = levelNum - RHYTHM.introLevels - 1;
   const round = Math.floor(k / C);
   const beat = RHYTHM.cycle[k % C];
@@ -107,9 +108,11 @@ export function dailyLevel(day) {
 // shape — задать фигуру явно (недельные события), иначе — по номеру уровня
 export function params(levelNum, shapeOverride = null) {
   const tier = DIFFICULTY.find((row) => levelNum <= row.upTo);
-  if (levelNum <= RHYTHM.introLevels) return { ...tier, shape: RECT, tag: '' };
-  const beat = RHYTHM.cycle[(levelNum - RHYTHM.introLevels - 1) % RHYTHM.cycle.length];
-  const shape = shapeOverride || shapeFor(levelNum);
+  const intro = levelNum <= RHYTHM.introLevels;
+  const introShape = intro && RHYTHM.introShapes?.[levelNum];
+  if (intro && !introShape && !shapeOverride) return { ...tier, shape: RECT, tag: '' };
+  const beat = intro ? { tag: '', count: 1, ...introShape } : RHYTHM.cycle[(levelNum - RHYTHM.introLevels - 1) % RHYTHM.cycle.length];
+  const shape = shapeOverride || (introShape ? SHAPES.find((s) => s.id === introShape.shape) : shapeFor(levelNum));
   const a = shapeAspect(shape);
   const snakes = Math.max(beat.minSnakes || 3, Math.round(tier.snakes * beat.count));
   const box = (snakes * RHYTHM.cellsPerSnake) / shapeFill(shape);
@@ -184,7 +187,7 @@ export function generate(levelNum, shape = null) {
   if (levelNum >= LOCKS.fromLevel) addLocks(best, p.cols, p.rows, rng(levelNum * 6151 + 11));
   // пустых точек внутри фигуры не остаётся: незанятые клетки (куда змейку поставить нельзя) убираем из фигуры
   let shown = mask;
-  if (levelNum > RHYTHM.introLevels) {
+  if (p.shape !== RECT) {
     shown = mask.slice();
     for (let c = 0; c < shown.length; c++) if (!best[c]) shown[c] = 0;
   }
