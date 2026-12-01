@@ -61,3 +61,14 @@ Tap an arrow and it slides out in the direction its head points, if nothing is i
 Проверка локально: `npx vite preview --mode crazy --port 4174` → SDK в режиме local (вместо рекламы — заглушка).
 
 Рекламные видео Яндекса (9:16 или 16:9, до 20 шт.): без упоминаний Google Play — `store/portals/promo-iq-heart-ru|en.mp4` (ролик «IQ-сердце», концовка с QR заменена кадрами из `iq-heart-clean.mp4`).
+
+---
+
+## itch.io — https://itch.io/game/new
+Архив: `store/portals/strelki-itch.zip` (обычная веб-сборка, как на GitHub Pages, без sw.js; делает `pack-portals.py`). Обложка `itch/cover-630x500.png`, скриншоты `en/shot-mobile-*.png`, `en/shot-desktop-*.png`.
+- Title: `Arrows Escape: Maze Puzzle` · URL: `arrows-escape` · Short description: `Tap arrows out of the maze one by one and reveal the picture`
+- Kind of project: **HTML** · Release status: Released · Pricing: No payments (или Donations)
+- Upload → zip → ✅ «This file will be played in the browser». Embed: 450×800, ✅ Mobile friendly (Portrait), ✅ Fullscreen button, ✅ Automatically start on page load — нет (кнопка Run).
+- Description: EN «About» + «How to play» выше и в конце: `Also on Android: https://play.google.com/store/apps/details?id=io.github.milkgifter.strelki`
+- Genre: Puzzle · Tags: puzzle, logic, relaxing, casual, brain-teaser, minimalist, singleplayer, mobile, arrows, 2d
+- 👤 Вопрос про ИИ-контент и видимость (Public) — отвечает и сохраняет сам пользователь.

@@ -1,7 +1,8 @@
 """Архивы для веб-порталов: сборка под каждый портал → zip с index.html в корне.
 
 Запуск: python -I tools/pack-portals.py
-Выход: store/portals/strelki-yandex.zip (Яндекс Игры), store/portals/strelki-crazygames.zip (CrazyGames).
+Выход: store/portals/strelki-yandex.zip (Яндекс Игры), store/portals/strelki-crazygames.zip (CrazyGames),
+store/portals/strelki-itch.zip (itch.io — обычная веб-сборка, как на GitHub Pages).
 sw.js (офлайн-кэш сайта) в архив не кладём — на порталах игра в чужом iframe и он не регистрируется.
 """
 import os
@@ -11,7 +12,7 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'store', 'portals')
-PORTALS = {'yandex': 'strelki-yandex.zip', 'crazy': 'strelki-crazygames.zip'}
+PORTALS = {'yandex': 'strelki-yandex.zip', 'crazy': 'strelki-crazygames.zip', 'production': 'strelki-itch.zip'}
 SKIP = {'sw.js'}
 
 
@@ -19,7 +20,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     for mode, name in PORTALS.items():
         subprocess.run('npx vite build --mode ' + mode, shell=True, cwd=ROOT, check=True, capture_output=True)
-        dist = os.path.join(ROOT, 'dist-' + mode)
+        dist = os.path.join(ROOT, 'dist' if mode == 'production' else 'dist-' + mode)
         zpath = os.path.join(OUT, name)
         n = 0
         with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED) as z:
