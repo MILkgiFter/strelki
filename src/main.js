@@ -4,7 +4,7 @@ import { initBoosters, grantForStars, grantSet, spend, BOOSTER_KINDS } from './b
 import { t, shapeName, applyStatic, getLang, setLang, LANGS, langName, langFor } from './i18n.js';
 import { sfx, unlock, setEnabled, isEnabled, music, setSfxVolume } from './sound.js';
 import { generate, findFree, probePiece, removePiece, pieces, isPiece, isLocked, analyze, dayIndex, dailyLevel, shapeById } from './level.js';
-import { render, safe } from './render.js';
+import { render, safe, isWide } from './render.js';
 import { IS_ADMIN, IS_DEMO, $, load, save } from './store.js';
 import { initCamera, clampCam, zoomButtons } from './camera.js';
 import { initInput } from './input.js';
@@ -137,6 +137,10 @@ function closeCoach() {
 // ---------- уровень ----------
 // daily — ежедневный уровень: прогресс и звёзды не меняет, своя награда
 // ev — уровень недельного события { week, i, shape } (тогда и daily = true: прогресс тоже не трогаем)
+// подсказка обучения: на ПК с мышью — «нажми», колесо мыши (tutorialMouse), на телефоне — «тапни», щипок
+const MOUSE = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+const tutorialText = (n) => (MOUSE && t('tutorialMouse')[n]) || t('tutorial')[n] || '';
+
 function startLevel(n, daily = false, ev = null) {
   const { w, h, grid, mask, shape, tag, stones } = generate(n, ev ? ev.shape : null);
   Object.assign(st, {
@@ -162,7 +166,7 @@ function startLevel(n, daily = false, ev = null) {
     over: false,
     loseAt: 0,
     shakeT0: -1e9,
-    tutorial: t('tutorial')[n] || '',
+    tutorial: tutorialText(n),
     bornT: performance.now(), // старт анимации появления
     touched: false, // был ли хоть один тап
     usedBoost: false, // для задания «без бустеров»
@@ -557,6 +561,8 @@ function readSafe() {
   const cs = getComputedStyle(safeProbe);
   safe.top = parseFloat(cs.paddingTop) || 0;
   safe.bottom = parseFloat(cs.paddingBottom) || 0;
+  safe.wide = isWide(window.innerWidth, window.innerHeight);
+  document.body.classList.toggle('wide', safe.wide);
 }
 
 function resize() {
@@ -649,7 +655,7 @@ function applyLang() {
   applyStatic();
   renderWords();
   $('lang').textContent = getLang().toUpperCase();
-  st.tutorial = t('tutorial')[st.level] || '';
+  st.tutorial = tutorialText(st.level);
   $('tutorial').textContent = st.tutorial;
   $('tutorial').hidden = !st.tutorial;
   updateHud();

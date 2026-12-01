@@ -168,6 +168,11 @@ export default {
       20: 'Las piedras grises no se mueven: las flechas chocan con ellas',
       30: 'Una flecha con candado sale solo cuando ya no queda la llave de su color',
     },
+    // при мыши (ПК) вместо «тапни»/щипка — tutorial поверх этих номеров
+    tutorialMouse: {
+      1: 'Haz clic en una flecha: sale volando si su camino está libre',
+      4: 'Nivel grande: rueda del ratón o «+» para acercar, arrastra para mover',
+    },
   },
   shapes: {
     rect: 'Clásica', heart: 'Corazón', star: 'Estrella', ring: 'Rosquilla', flower: 'Flor', moon: 'Luna creciente',

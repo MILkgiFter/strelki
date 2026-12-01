@@ -168,6 +168,11 @@ export default {
       20: 'Pedras cinzentas nunca se movem — as setas batem nelas',
       30: 'Uma seta trancada só sai depois que a chave da cor dela sumir',
     },
+    // при мыши (ПК) вместо «тапни»/щипка — tutorial поверх этих номеров
+    tutorialMouse: {
+      1: 'Clique numa seta — ela sai voando se o caminho estiver livre',
+      4: 'Nível grande: roda do mouse ou «+» para ampliar, arraste para mover',
+    },
   },
   shapes: {
     rect: 'Clássico', heart: 'Coração', star: 'Estrela', ring: 'Rosquinha', flower: 'Flor', moon: 'Lua crescente',

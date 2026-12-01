@@ -5,9 +5,11 @@ import { DIRS, cellXY, trajectory, windowAt, isLocked } from './level.js';
 import { shapeAspect, shapeMask } from './shapes.js';
 
 // отступы безопасной зоны экрана (вырез iPhone) в px; main.js обновляет при resize
-export const safe = { top: 0, bottom: 0 };
+// wide — широкий экран (isWide): нижней панели нет, бустеры колонкой справа
+export const safe = { top: 0, bottom: 0, wide: false };
+export const isWide = (w, h) => w >= LAYOUT.wideMinW && w / h >= LAYOUT.wideAspect;
 export const hudTop = () => LAYOUT.hudTop + safe.top;
-export const hudBottom = () => LAYOUT.hudBottom + safe.bottom;
+export const hudBottom = () => (safe.wide ? LAYOUT.hudBottomWide : LAYOUT.hudBottom) + safe.bottom;
 
 // Силуэт фигуры для альбома: клетки маски одним цветом в квадратном холсте size×size (css px)
 export function drawSilhouette(cv, shape, color, size, cellsLong) {
@@ -37,10 +39,11 @@ export function drawSilhouette(cv, shape, color, size, cellsLong) {
 export function layout(w, h, cols, rows, extraTop = 0) {
   const top = hudTop() + extraTop;
   const availH = Math.max(0, h - top - hudBottom() - LAYOUT.pad * 2);
-  const availW = Math.max(0, Math.min(w - LAYOUT.pad * 2 - ANIM.shakePx * 2, LAYOUT.maxBoard));
+  const side = safe.wide ? LAYOUT.wideSide : LAYOUT.pad;
+  const availW = Math.max(0, Math.min(w - side * 2 - ANIM.shakePx * 2, safe.wide ? LAYOUT.maxBoardWide : LAYOUT.maxBoard));
   // подложка выступает за поле — учитываем её, чтобы ничего не обрезалось
   const b = 2 * LAYOUT.backing;
-  const cell = Math.min(availW / (cols + b), availH / (rows + b), LAYOUT.maxCell);
+  const cell = Math.min(availW / (cols + b), availH / (rows + b), safe.wide ? LAYOUT.maxCellWide : LAYOUT.maxCell);
   const bw = cell * cols;
   const bh = cell * rows;
   return { x: (w - bw) / 2, y: top + LAYOUT.pad + (availH - bh) / 2, bw, bh, cell };

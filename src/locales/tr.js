@@ -168,6 +168,11 @@ export default {
       20: 'Gri taşlar hiç kıpırdamaz — oklar onlara çarpar',
       30: 'Kilitli ok, kendi renginin anahtarı gidince çıkabilir',
     },
+    // при мыши (ПК) вместо «тапни»/щипка — tutorial поверх этих номеров
+    tutorialMouse: {
+      1: 'Bir oka tıkla — yolu boşsa uçup gider',
+      4: 'Büyük seviye: yakınlaştırmak için fare tekerleği veya «+», kaydırmak için sürükle',
+    },
   },
   shapes: {
     rect: 'Klasik', heart: 'Kalp', star: 'Yıldız', ring: 'Donut', flower: 'Çiçek', moon: 'Hilal',

@@ -168,6 +168,11 @@ export default {
       20: 'Batu abu-abu tidak pernah bergerak — panah akan menabraknya',
       30: 'Panah terkunci baru bisa keluar setelah kunci berwarna sama hilang',
     },
+    // при мыши (ПК) вместо «тапни»/щипка — tutorial поверх этих номеров
+    tutorialMouse: {
+      1: 'Klik sebuah panah — panah terbang jika jalannya kosong',
+      4: 'Level besar: roda mouse atau «+» untuk zoom, seret untuk menggeser',
+    },
   },
   shapes: {
     rect: 'Klasik', heart: 'Hati', star: 'Bintang', ring: 'Donat', flower: 'Bunga', moon: 'Bulan sabit',

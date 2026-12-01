@@ -168,6 +168,11 @@ export default {
       20: 'Graue Steine bewegen sich nie — Pfeile stoßen daran an',
       30: 'Ein gesperrter Pfeil kann erst los, wenn der Schlüssel seiner Farbe weg ist',
     },
+    // при мыши (ПК) вместо «тапни»/щипка — tutorial поверх этих номеров
+    tutorialMouse: {
+      1: 'Klicke auf einen Pfeil — er fliegt weg, wenn der Weg frei ist',
+      4: 'Großes Level: Mausrad oder «+» zum Zoomen, ziehen zum Verschieben',
+    },
   },
   shapes: {
     rect: 'Klassisch', heart: 'Herz', star: 'Stern', ring: 'Donut', flower: 'Blume', moon: 'Mondsichel',

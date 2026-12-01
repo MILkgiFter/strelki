@@ -177,6 +177,11 @@ export default {
       20: 'Szare kamienie nigdy się nie ruszają — strzałki się o nie odbijają',
       30: 'Zamknięta strzałka wyleci dopiero, gdy zniknie klucz jej koloru',
     },
+    // при мыши (ПК) вместо «тапни»/щипка — tutorial поверх этих номеров
+    tutorialMouse: {
+      1: 'Kliknij strzałkę — odleci, jeśli droga jest wolna',
+      4: 'Duży poziom: kółko myszy lub «+», by przybliżyć, przeciągnij, by przesunąć',
+    },
   },
   shapes: {
     rect: 'Klasyk', heart: 'Serce', star: 'Gwiazda', ring: 'Pączek', flower: 'Kwiat', moon: 'Księżyc',

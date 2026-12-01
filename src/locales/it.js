@@ -168,6 +168,11 @@ export default {
       20: 'Le pietre grigie non si muovono mai — le frecce ci sbattono contro',
       30: 'Una freccia con lucchetto esce solo quando la chiave del suo colore è sparita',
     },
+    // при мыши (ПК) вместо «тапни»/щипка — tutorial поверх этих номеров
+    tutorialMouse: {
+      1: 'Clicca su una freccia: vola via se la strada è libera',
+      4: 'Livello grande: rotellina o «+» per ingrandire, trascina per spostare',
+    },
   },
   shapes: {
     rect: 'Classico', heart: 'Cuore', star: 'Stella', ring: 'Ciambella', flower: 'Fiore', moon: 'Mezzaluna',

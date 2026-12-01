@@ -624,3 +624,16 @@ body.iq-dead .iq-flash { animation: iq-dead 1.2s ease-out forwards; background: 
 .demo-hand.tap .demo-finger { animation: demo-press 0.2s ease-out; }
 @keyframes demo-ring { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
 @keyframes demo-press { 50% { transform: scale(0.85); } }
+
+/* ---------- широкий экран (ПК): body.wide ставит main.js по LAYOUT.wideMinW / wideAspect ---------- */
+/* бустеры — колонкой справа по центру, фон/приближение — слева; верхняя панель шире; поле крупнее (render.layout) */
+body.wide .hud-top { max-width: min(1100px, 100%); }
+body.wide .hud-bottom {
+  left: auto; right: calc(28px + var(--safe-r)); top: 50%; bottom: auto; height: auto;
+  max-width: none; margin: 0; padding: 0; transform: translateY(-50%);
+  flex-direction: column; gap: 14px;
+}
+body.wide .side { right: auto; left: calc(28px + var(--safe-l)); bottom: auto; top: 50%; transform: translateY(-50%); }
+/* подсказка о бустерах — слева от колонки, хвостик вправо */
+body.wide .coach { left: auto; bottom: auto; right: calc(118px + var(--safe-r)); top: 50%; transform: translateY(-50%); }
+body.wide .coach::after { left: auto; bottom: auto; right: -8px; top: 50%; margin: -8px 0 0; }

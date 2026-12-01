@@ -168,6 +168,11 @@ export default {
       20: 'Les pierres grises ne bougent jamais — les flèches s’y cognent',
       30: 'Une flèche verrouillée ne part qu’une fois la clé de sa couleur disparue',
     },
+    // при мыши (ПК) вместо «тапни»/щипка — tutorial поверх этих номеров
+    tutorialMouse: {
+      1: 'Clique sur une flèche : elle s’envole si son chemin est libre',
+      4: 'Grand niveau : molette ou «+» pour zoomer, fais glisser pour déplacer',
+    },
   },
   shapes: {
     rect: 'Classique', heart: 'Cœur', star: 'Étoile', ring: 'Beignet', flower: 'Fleur', moon: 'Croissant de lune',

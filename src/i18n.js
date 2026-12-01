@@ -173,6 +173,11 @@ const T = {
       20: 'Серые камни стоят на месте — стрелки в них упираются',
       30: 'Стрелка с замком уйдёт, только когда улетит ключ того же цвета',
     },
+    // при мыши (ПК) вместо «тапни»/щипка — tutorial поверх этих номеров
+    tutorialMouse: {
+      1: 'Нажми на стрелку — она улетит, если путь свободен',
+      4: 'Большой уровень: колесо мыши или «+» — приблизить, тяни мышью — двигать',
+    },
   },
   en: {
     title: 'Arrows Escape', // как в Google Play и на порталах (CrazyGames требует совпадения с названием в игре)
@@ -341,6 +346,11 @@ const T = {
       12: 'Giant level! Zoom in and explore the picture',
       20: 'Grey stones never move — arrows bump into them',
       30: 'A locked arrow can leave only after the key of its colour is gone',
+    },
+    // при мыши (ПК) вместо «тапни»/щипка — tutorial поверх этих номеров
+    tutorialMouse: {
+      1: 'Click an arrow — it flies away if its path is clear',
+      4: 'Big level: mouse wheel or «+» to zoom, drag to move',
     },
   },
 };

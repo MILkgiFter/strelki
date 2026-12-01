@@ -168,6 +168,11 @@ export default {
       20: 'Đá xám không bao giờ nhúc nhích — mũi tên sẽ va vào chúng',
       30: 'Mũi tên bị khóa chỉ đi được khi chìa cùng màu đã biến mất',
     },
+    // при мыши (ПК) вместо «тапни»/щипка — tutorial поверх этих номеров
+    tutorialMouse: {
+      1: 'Nhấp vào một mũi tên — nó bay đi nếu đường phía trước trống',
+      4: 'Màn lớn: lăn chuột hoặc «+» để phóng to, kéo để di chuyển',
+    },
   },
   shapes: {
     rect: 'Cổ điển', heart: 'Trái tim', star: 'Ngôi sao', ring: 'Bánh donut', flower: 'Bông hoa', moon: 'Trăng khuyết',
