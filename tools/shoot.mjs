@@ -1,5 +1,5 @@
 // Скриншоты живой игры через headless Chrome (CDP) — для материалов порталов (tools/make-portal-art.py).
-// node tools/shoot.mjs jobs.json, где jobs.json = [{ "url": "...", "w": 1920, "h": 1080, "scale": 1, "out": "file.png", "waitMs": 3500 }]
+// node tools/shoot.mjs jobs.json, где jobs.json = [{ "url": "...", "w": 1920, "h": 1080, "scale": 1, "out": "file.png", "waitMs": 3500, "steps": [] }]
 // w×h — css-размер окна, scale — плотность пикселей (картинка выйдет w*scale × h*scale).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -56,6 +56,11 @@ async function main() {
       await c.send('Emulation.setDeviceMetricsOverride', { width: j.w, height: j.h, deviceScaleFactor: j.scale || 1, mobile, screenWidth: j.w, screenHeight: j.h });
       await c.send('Page.navigate', { url: j.url });
       await sleep(j.waitMs || 3500); // уровень появляется анимацией — ждём по-настоящему
+      // steps: [{ "js": "document.querySelector('#play').click()", "ms": 1500 }] — действия перед снимком
+      for (const s of j.steps || []) {
+        await c.send('Runtime.evaluate', { expression: s.js });
+        await sleep(s.ms || 1000);
+      }
       const { data } = await c.send('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync(j.out, Buffer.from(data, 'base64'));
       console.log('→', j.out);
