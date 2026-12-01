@@ -2,6 +2,7 @@
 
 export const GAME = {
   lives: 3,
+  freeMistakesUpTo: 3, // на уровнях 1..N ошибка не стоит сердце (удар и подсказка остаются): первая минута без проигрыша
   storageKey: 'strelki.level',
   starsKey: 'strelki.stars', // { [уровень]: лучшие звёзды }
   soundKey: 'strelki.sound',

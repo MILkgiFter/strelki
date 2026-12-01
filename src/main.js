@@ -289,7 +289,8 @@ function tap(piece) {
   const bump = { t0: now, amount, dur: ANIM.bumpMs + Math.min((p.free * 2 * 1000) / ANIM.bumpSpeed, ANIM.bumpMaxMs) };
   st.bumps.set(piece.id, bump);
   st.shakeT0 = now;
-  st.lives--;
+  // первые уровни (не ежедневный и не событие) учат без наказания — сердце не тратится
+  if (st.daily || st.ev || st.level > GAME.freeMistakesUpTo) st.lives--;
   updateHud();
   if (st.lives <= 0) {
     st.over = true;
