@@ -18,8 +18,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VITE_PORT = 5199;
 // Серия: имя → параметры демо и свой крючок (надпись во время игры и заголовок обложки)
 const SERIES = {
-  'iq-moon': { query: '?demo=15&iq&shape=moon', hook: { ru: ['ТОЛЬКО 1% ДОЙДЁТ 🌙', 'до конца этого уровня'], en: ['ONLY 1% FINISH THIS 🌙', 'tiny level, big brain'] } },
-  'iq-star': { query: '?demo=13&iq&shape=starry', hook: { ru: ['ТВОЙ IQ ВЫШЕ? ⭐', 'чем у этого игрока'], en: ['IS YOUR IQ HIGHER? ⭐', 'than this player’s'] } },
+  // &early — ошибка с красной вспышкой в первую секунду (YouTube 01.12: со статичного старта пролистывали 71–86 %)
+  'iq-moon': { query: '?demo=15&iq&early&shape=moon', hook: { ru: ['ТОЛЬКО 1% ДОЙДЁТ 🌙', 'до конца этого уровня'], en: ['ONLY 1% FINISH THIS 🌙', 'tiny level, big brain'] } },
+  'iq-star': { query: '?demo=13&iq&early&shape=starry', hook: { ru: ['ТВОЙ IQ ВЫШЕ? ⭐', 'чем у этого игрока'], en: ['IS YOUR IQ HIGHER? ⭐', 'than this player’s'] } },
   // «наконец-то он выиграл» (store/VIDEO-COMEBACK.md): белая плашка-заголовок весь ролик + надписи по фазам
   'comeback-cat': {
     query: '?demo=14&iq&comeback&shape=cat',
@@ -28,7 +29,7 @@ const SERIES = {
       en: { band: ['FINALLY a puzzle ad', 'where he actually WINS 😭'], hook: 'Another stupid puzzle ad 🙄', hold: ['hold on… ✋', 'let him cook 🍳'], end: ['HE ACTUALLY DID IT 😭', 'real gameplay, no fake'], cover: ['FINALLY HE WINS 😭', 'a puzzle ad that isn’t fake', 'IQ 250 👑'] },
     },
   },
-  'iq-bolt': { query: '?demo=11&iq&shape=lightning', hook: { ru: ['СПОРИМ, ОШИБЁШЬСЯ? ⚡', 'смотри до конца'], en: ['BET YOU’D FAIL TOO ⚡', 'watch till the end'] } },
+  'iq-bolt': { query: '?demo=11&iq&early&shape=lightning', hook: { ru: ['СПОРИМ, ОШИБЁШЬСЯ? ⚡', 'смотри до конца'], en: ['BET YOU’D FAIL TOO ⚡', 'watch till the end'] } },
 };
 const ARG = process.argv[2];
 const ALL_SERIES = ARG === '--series';
@@ -37,6 +38,10 @@ const NAME = ONLY_CAPTIONS ? process.argv[3] || 'iq-heart' : SERIES[ARG] ? ARG :
 const COMEBACK = !!SERIES[NAME]?.comeback;
 const QUERY = (!ONLY_CAPTIONS && ARG && !SERIES[ARG] && ARG) || SERIES[NAME]?.query || '?demo&iq&shape=lovely';
 const URL_ = `http://127.0.0.1:${VITE_PORT}/` + QUERY;
+const EARLY = /[?&]early\b/.test(QUERY);
+// Shorts досматривают, когда ролик короткий: длиннее TARGET_S — ускоряем (картинка и звук), но не больше MAX_SPEED
+const TARGET_S = 14;
+const MAX_SPEED = 1.3;
 const OUT = path.join(ROOT, 'store', 'videos');
 const W = 390; // CSS-ширина «телефона»
 const H = Math.round((W * 16) / 9); // 693 → 9:16
@@ -50,8 +55,8 @@ const BROWSERS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/P
 
 // надписи: пока идёт игра — «крючок», после проигрыша — призыв
 const TEXTS = {
-  ru: { hook: ['ТЕСТ ДЛЯ МОЗГА 🧠', '99% не пройдут'], end: ['А ТЫ СМОЖЕШЬ? 👇', 'пиши IQ в комменты'], qr: ['Стрелки', 'бесплатно в Google Play'], cover: ['ТЕСТ ДЛЯ МОЗГА 🧠', '99% не пройдут', 'IQ 200 или 💀?'] },
-  en: { hook: ['BRAIN TEST 🧠', '99% can’t finish this'], end: ['CAN YOU DO IT? 👇', 'drop your IQ below'], qr: ['Arrows: Maze Puzzle', 'free on Google Play'], cover: ['BRAIN TEST 🧠', 'only 1% finish this', 'IQ 200 or 💀?'] },
+  ru: { hook: ['ТЕСТ ДЛЯ МОЗГА 🧠', '99% не пройдут'], end: ['А ТЫ СМОЖЕШЬ? 👇', 'пиши IQ в комменты'], qr: ['Стрелки', 'бесплатно в Google Play'], search: ['Найди в Google Play', 'Стрелки: головоломка'], cover: ['ТЕСТ ДЛЯ МОЗГА 🧠', '99% не пройдут', 'IQ 200 или 💀?'] },
+  en: { hook: ['BRAIN TEST 🧠', '99% can’t finish this'], end: ['CAN YOU DO IT? 👇', 'drop your IQ below'], qr: ['Arrows: Maze Puzzle', 'free on Google Play'], search: ['Search on Google Play', 'Arrows Escape'], cover: ['BRAIN TEST 🧠', 'only 1% finish this', 'IQ 200 or 💀?'] },
 };
 // тексты ролика: общие + крючок серии (он же заголовок обложки)
 const textsFor = (lang) => {
@@ -174,14 +179,15 @@ async function take(c, dir) {
   });
   take.dir = dir;
   await c.send('Page.startScreencast', { format: 'jpeg', quality: 100, maxWidth: OUT_W, maxHeight: OUT_H, everyNthFrame: 1 });
-  await sleep(1200); // секунда «до» — поле и IQ 100
+  await sleep(EARLY ? 150 : 1200); // «до» — поле и IQ 100 (&early: сразу в бой)
   await evaluate(c, `document.querySelector('.demo-catch').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`);
   let death = 0;
-  const marks = {}; // камбэк: начало и конец паузы «стоп…», победа (с, как у кадров)
+  const marks = {}; // первая ошибка; камбэк: начало и конец паузы «стоп…», победа (с, как у кадров)
   const t0 = Date.now();
   while (Date.now() - t0 < 60000) {
-    const [dead, win, hold, fin] = await evaluate(c, `['iq-dead', 'iq-win', 'iq-hold'].map((k) => document.body.classList.contains(k)).concat(!document.getElementById('finale').hidden)`);
+    const [dead, win, hold, fin, flash] = await evaluate(c, `['iq-dead', 'iq-win', 'iq-hold'].map((k) => document.body.classList.contains(k)).concat(!document.getElementById('finale').hidden, !!document.querySelector('.iq-flash.go'))`);
     const now = Date.now() / 1000;
+    if (flash && !marks.first) marks.first = now;
     if (hold && !marks.hold) marks.hold = now;
     if (!hold && marks.hold && !marks.cook) marks.cook = now;
     if (dead) {
@@ -199,17 +205,22 @@ async function take(c, dir) {
   await c.send('Page.stopScreencast');
   take.dir = null;
   if (COMEBACK) return !death && marks.win && marks.cook ? { frames, marks, audio } : null;
-  return death ? { frames, death, audio } : null;
+  return death ? { frames, death, marks, audio } : null;
 }
 
 // прозрачная картинка OUT_W×OUT_H: белый текст на тёмной скруглённой плашке в полосе над полем
-async function caption(c, lines, file, qr = null) {
-  const card = qr
-    ? `<div style="position:fixed;left:0;right:0;top:${Math.round(H * 0.33)}px;text-align:center">
- <div style="display:inline-block;padding:12px 12px 10px;border-radius:20px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.3);font-family:'Segoe UI',Arial,sans-serif;color:#1b1b24">
-  ${qrSvg(PLAY_URL, 150)}
-  <div style="font-size:17px;font-weight:900;margin-top:4px">${qr[0]}</div><div style="font-size:13px;font-weight:600;opacity:.7">▶ ${qr[1]}</div></div></div>`
-    : '';
+// карточка «найди в Google Play»: иконка + название крупно. QR не годится — с экрана своего телефона его не отсканировать,
+// а ссылки в Shorts не нажимаются; остаётся поиск по названию
+function searchCard([title, name], lang) {
+  const icon = fs.readFileSync(path.join(ROOT, 'store', 'portals', lang, 'icon-512.png')).toString('base64');
+  return `<div style="position:fixed;left:0;right:0;top:${Math.round(H * 0.34)}px;text-align:center">
+ <div class="plate" style="display:inline-block;padding:16px 22px 14px;border-radius:24px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35);font-family:'Segoe UI',Arial,sans-serif;color:#1b1b24;white-space:nowrap">
+  <img src="data:image/png;base64,${icon}" style="width:96px;height:96px;border-radius:22px;display:block;margin:0 auto 8px">
+  <div style="font-size:15px;font-weight:700;opacity:.65">🔍 ${title}</div>
+  <div class="fit" style="font-size:28px;font-weight:900;margin-top:2px">${name}</div></div></div>`;
+}
+
+async function caption(c, lines, file, card = '') {
   const html = `<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:transparent">
 <div style="position:fixed;left:0;right:0;top:${Math.round(H * 0.125)}px;text-align:center;white-space:nowrap">
  <div class="plate" style="display:inline-block;padding:6px 16px 8px;border-radius:16px;background:rgba(14,14,22,.82);box-shadow:0 4px 14px rgba(0,0,0,.25);
@@ -246,7 +257,7 @@ function ffmpeg(args) {
 // надписи «на монтаже»: крючок до краха (cut, с), призыв после
 // Обложка (превью) для TikTok / Reels / Shorts: первый кадр с целой картинкой + крупный заголовок и наклейка.
 // Всё важное — в средней зоне 3:4 (y 12,5–87,5 %): сетка профиля обрезает верх и низ.
-const COVER_AT = 0.5; // с, кадр до первого тапа — картинка целиком
+const COVER_AT = EARLY ? 0.03 : 0.5; // с, кадр до первого тапа — картинка целиком
 async function covers(c, tmp) {
   const clean = path.join(OUT, `${NAME}-clean.mp4`);
   const frame = path.join(tmp, 'cover-frame.png');
@@ -303,7 +314,8 @@ async function comebackCaptions(c, tmp, m) {
   }
 }
 
-async function captions(c, tmp, cut) {
+// hookAt — с какого момента крючок (&early: после первой красной вспышки, до неё — чистое движение)
+async function captions(c, tmp, cut, hookAt = 0) {
   if (cut && typeof cut === 'object') return comebackCaptions(c, tmp, cut);
   const clean = path.join(OUT, `${NAME}-clean.mp4`);
   await covers(c, tmp);
@@ -312,10 +324,10 @@ async function captions(c, tmp, cut) {
     const hook = path.join(tmp, `${lang}-hook.png`);
     const end = path.join(tmp, `${lang}-end.png`);
     await caption(c, tx.hook, hook);
-    await caption(c, tx.end, end, tx.qr);
+    await caption(c, tx.end, end, searchCard(tx.search, lang));
     const out = path.join(OUT, `${NAME}-${lang}.mp4`);
     ffmpeg(['-i', clean, '-i', hook, '-i', end, '-filter_complex',
-      `[0][1]overlay=0:0:enable='lt(t,${cut})'[a];[a][2]overlay=0:0:enable='gte(t,${cut})',format=yuv420p[v]`,
+      `[0][1]overlay=0:0:enable='between(t,${hookAt},${cut})'[a];[a][2]overlay=0:0:enable='gte(t,${cut})',format=yuv420p[v]`,
       '-map', '[v]', '-map', '0:a?', '-c:a', 'copy', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart', out]);
     console.log('→', path.relative(ROOT, out));
   }
@@ -334,13 +346,13 @@ function launch(browser, tmp) {
 async function captionsOnly(browser) {
   const meta = path.join(OUT, `${NAME}.json`);
   if (!fs.existsSync(meta)) throw new Error(`нет ${path.relative(ROOT, meta)} — сначала запиши ролик целиком`);
-  const { cut } = JSON.parse(fs.readFileSync(meta, 'utf8'));
+  const { cut, hookAt } = JSON.parse(fs.readFileSync(meta, 'utf8'));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'strelki-cap-'));
   const proc = launch(browser, tmp);
   try {
     const c = await cdp(await pageTarget());
     await c.send('Page.enable');
-    await captions(c, tmp, cut);
+    await captions(c, tmp, cut, hookAt);
     c.close();
   } finally {
     proc.kill();
@@ -396,13 +408,15 @@ async function main() {
     fs.writeFileSync(list, rows.join('\n'));
     fs.mkdirSync(OUT, { recursive: true });
     const clean = path.join(OUT, `${NAME}-clean.mp4`);
-    const vf = `fps=${FPS},scale=${OUT_W}:${OUT_H}:flags=lanczos,format=yuv420p`;
+    const speed = COMEBACK ? 1 : Math.min(MAX_SPEED, Math.max(1, dur / TARGET_S));
+    if (speed > 1) console.log(`ускорение ×${speed.toFixed(2)} → ${(dur / speed).toFixed(1)} с`);
+    const vf = `setpts=PTS/${speed},fps=${FPS},scale=${OUT_W}:${OUT_H}:flags=lanczos,format=yuv420p`;
     const enc = ['-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart'];
     if (audio) {
       const wav = path.join(tmp, 'sound.webm');
       fs.writeFileSync(wav, Buffer.from(audio.data, 'base64'));
       const off = audio.t0 - start + AUDIO_SHIFT; // звук начался с первым тапом — сдвиг от первого кадра
-      const af = off >= 0 ? `adelay=${Math.round(off * 1000)}:all=1,apad` : `atrim=start=${-off},asetpts=PTS-STARTPTS,apad`;
+      const af = (off >= 0 ? `adelay=${Math.round(off * 1000)}:all=1` : `atrim=start=${-off},asetpts=PTS-STARTPTS`) + `,atempo=${speed},apad`;
       console.log(`звук с ${off.toFixed(2)} с`);
       ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-i', wav, '-vf', vf, '-af', af, '-map', '0:v', '-map', '1:a', ...enc, '-c:a', 'aac', '-b:a', '192k', '-shortest', clean]);
     } else {
@@ -411,10 +425,11 @@ async function main() {
     }
     console.log('→', path.relative(ROOT, clean));
 
-    const rel = (t, d = 0) => +(t - start + d).toFixed(2);
+    const rel = (t, d = 0) => +((t - start + d) / speed).toFixed(2); // время в готовом (ускоренном) ролике
     const cut = COMEBACK ? { hold: rel(marks.hold), cook: rel(marks.cook), win: rel(marks.win, 0.6) } : rel(death, 0.35);
-    fs.writeFileSync(path.join(OUT, `${NAME}.json`), JSON.stringify({ cut }));
-    await captions(c, tmp, cut);
+    const hookAt = EARLY && marks.first ? rel(marks.first, 0.25) : 0;
+    fs.writeFileSync(path.join(OUT, `${NAME}.json`), JSON.stringify({ cut, hookAt }));
+    await captions(c, tmp, cut, hookAt);
     c.close();
   } finally {
     proc.kill();

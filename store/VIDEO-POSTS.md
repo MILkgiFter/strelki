@@ -27,7 +27,7 @@ My IQ while solving this heart 🧠❤️ Can you beat it? Drop your IQ 👇
 Мой IQ, пока собираю это сердце 🧠❤️ А ты сможешь? Пиши свой IQ 👇
 #тестнаiq #головоломка #брейнтест #игры #залипательно
 ```
-Закреплённый комментарий: «Game: Arrows: Maze Puzzle — free on Google Play, link in bio 🏹» / «Игра: Стрелки — бесплатно в Google Play, ссылка в профиле 🏹».
+Закреплённый комментарий: «Game: Arrows Escape — search it on Google Play 🏹» / «Игра: Стрелки: головоломка — найди в Google Play 🏹».
 
 ## YouTube Shorts
 Обложка: своё превью для Shorts грузится не всегда. В приложении YouTube при загрузке выбери кадр (0:00, целое сердце). Если появится кнопка «Загрузить превью» — бери `iq-heart-cover-*.jpg`.
@@ -70,7 +70,7 @@ https://play.google.com/store/apps/details?id=io.github.milkgifter.strelki
 POV: your IQ while solving a heart-shaped puzzle 🧠❤️
 Right move = IQ up. Wrong move = 💀
 Can you finish it? Drop your IQ below 👇
-Game: Arrows: Maze Puzzle (link in bio)
+Game: Arrows Escape (search on Google Play)
 #braintest #iqtest #puzzlegame #satisfying #mobilegames
 ```
 **RU**
@@ -78,7 +78,7 @@ Game: Arrows: Maze Puzzle (link in bio)
 POV: твой IQ, пока собираешь сердце из стрелок 🧠❤️
 Верный ход — IQ растёт. Ошибка — 💀
 Дойдёшь до конца? Пиши свой IQ 👇
-Игра: Стрелки (ссылка в профиле)
+Игра: «Стрелки: головоломка» (найди в Google Play)
 #тестнаiq #головоломка #брейнтест #залипательно #игры
 ```
 
@@ -106,12 +106,13 @@ POV: твой IQ, пока собираешь сердце из стрелок �
 # Серия: 3 варианта (тест крючков)
 Собрать заново: `node tools/record-demo.mjs --series`. Одну: `node tools/record-demo.mjs iq-moon`. Крючки — `SERIES` в начале скрипта.
 Файлы: `iq-moon-*`, `iq-star-*`, `iq-bolt-*` (`-ru.mp4`, `-en.mp4`, `-cover-ru.jpg`, `-cover-en.jpg`).
+Пересняты 01.12 после статистики YouTube (сердце: пролистали 71 %, «Finally he wins» 86 %): `&early` — палец и красная вспышка в первую секунду, крючок-надпись появляется после неё, ролик ≤ 14,5 с, в конце вместо QR карточка «Найди в Google Play: Стрелки» / «Search on Google Play: Arrows Escape» с иконкой.
 
 | Дата | Ролик | Крючок (EN / RU) | Что проверяем |
 |---|---|---|---|
-| 30.11 | 🌙 луна, 15 с | ONLY 1% FINISH THIS / ТОЛЬКО 1% ДОЙДЁТ | вызов «ты особенный» |
-| 02.12 | ⭐ звезда, 19 с | IS YOUR IQ HIGHER? / ТВОЙ IQ ВЫШЕ? | сравнение себя с игроком |
-| 04.12 | ⚡ молния, 19 с | BET YOU’D FAIL TOO / СПОРИМ, ОШИБЁШЬСЯ? | провокация-спор |
+| 02.12 | 🌙 луна, 12,5 с | ONLY 1% FINISH THIS / ТОЛЬКО 1% ДОЙДЁТ | вызов «ты особенный» |
+| 04.12 | ⭐ звезда, 14,5 с | IS YOUR IQ HIGHER? / ТВОЙ IQ ВЫШЕ? | сравнение себя с игроком |
+| 06.12 | ⚡ молния, 14,3 с | BET YOU’D FAIL TOO / СПОРИМ, ОШИБЁШЬСЯ? | провокация-спор |
 
 Через неделю сравни по каждому ролику: досмотр (%), комментарии на 1000 просмотров. Победивший крючок — в следующие ролики.
 Обложки, ссылки и звук — как у первого ролика выше. Хештеги те же.

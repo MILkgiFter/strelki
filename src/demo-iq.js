@@ -11,9 +11,9 @@ const C = DEMO.iq;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rnd = ([a, b]) => a + Math.random() * (b - a);
 
-export function initIq(st, tap, comeback = false) {
+export function initIq(st, tap, comeback = false, early = false) {
   const CB = comeback ? C.comeback : null;
-  const plan = CB ? CB.mistakesAt : C.mistakesAt;
+  const plan = CB ? CB.mistakesAt : early ? C.early.mistakesAt : C.mistakesAt;
   const add = (cls, html = '') => {
     const el = document.createElement('div');
     el.className = 'demo-ui ' + cls;
@@ -126,7 +126,9 @@ export function initIq(st, tap, comeback = false) {
       }
       // перед ошибкой палец медленно ползёт и зависает — «тупит»
       const fast = cooking ? CB.fastFrom + (CB.fastTo - CB.fastFrom) * Math.min(1, removed / total) : 1;
-      await moveTo(p, mistake ? C.hesitateMs : rnd(C.stepMs) * pace * fast);
+      // &early: первая ошибка — сразу, без долгого зависания
+      const hesitate = early && k === 0 ? C.early.hesitateMs : C.hesitateMs;
+      await moveTo(p, mistake ? hesitate : rnd(C.stepMs) * pace * fast);
       if (job.cancel) return;
       const lives = st.lives;
       tap(p);

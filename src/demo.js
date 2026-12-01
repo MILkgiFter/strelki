@@ -41,7 +41,7 @@ const DEMO_SHAPES = {
 export function initDemo({ st, startLevel, tap }) {
   const q = new URLSearchParams(location.search);
   const shape = DEMO_SHAPES[q.get('shape')] || shapeById(q.get('shape')) || null;
-  const iq = q.has('iq') ? initIq(st, tap, q.has('comeback')) : null;
+  const iq = q.has('iq') ? initIq(st, tap, q.has('comeback'), q.has('early')) : null;
   document.body.classList.add('demo');
   const catcher = document.createElement('div');
   catcher.className = 'demo-catch';
