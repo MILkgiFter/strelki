@@ -91,6 +91,8 @@ export function hideScreens() {
   $('album').hidden = true;
 }
 
+export const isNewbie = () => !IS_ADMIN && progress() <= MENU.newbieLevels;
+
 export function showMenu() {
   st.loseAt = 0; // поражение не должно всплыть поверх меню
   st.winAt = 0; // и окно победы после финала
@@ -102,7 +104,9 @@ export function showMenu() {
   $('daily-note').textContent = dailyDoneToday() ? '✓' : t('dailyNew');
   $('open-daily').classList.toggle('ready', !dailyDoneToday());
   updateThemeButton();
-  maybeShowStreak();
+  const newbie = isNewbie();
+  $('menu').classList.toggle('newbie', newbie);
+  maybeShowStreak(!newbie);
   updateTasksButton();
   updateEventCard();
   updateAlbumTile();

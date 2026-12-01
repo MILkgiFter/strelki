@@ -47,10 +47,10 @@ export function showStreak() {
   $('streak').hidden = false;
 }
 
-// в меню: сам всплывает один раз за запуск, если подарок ещё не забран
-export function maybeShowStreak() {
+// в меню: сам всплывает один раз за запуск, если подарок ещё не забран (новичку — нет, auto = false)
+export function maybeShowStreak(auto = true) {
   updateStreakButton();
-  if (shownThisSession || status().claimed) return;
+  if (!auto || shownThisSession || status().claimed) return;
   shownThisSession = true;
   setTimeout(() => {
     if (!$('menu').hidden) showStreak();

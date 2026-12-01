@@ -458,6 +458,9 @@ html[data-theme="neon"] .task-bar { background: #2C2F48; }
 .mt-l { font-size: 13px; font-weight: 700; }
 .mt-n { font-size: 11px; font-weight: 600; color: #8A8275; min-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .mtile.ready::after { content: ''; position: absolute; top: 7px; right: 7px; width: 11px; height: 11px; border-radius: 50%; background: #FF7A59; box-shadow: 0 0 0 2px #E7E1D5; }
+/* новичок (MENU.newbieLevels): без красных точек и карточки события — меню не отвлекает от игры */
+#menu.newbie .mtile.ready::after { display: none; }
+#menu.newbie #open-event { display: none; }
 #open-tasks.ready, #open-streak.ready { outline: 0; }
 html[data-theme="neon"] .mtile { background: #262940; color: #ECEAF6; box-shadow: 0 3px 0 rgba(0,0,0,.45); }
 html[data-theme="neon"] .mt-n { color: #8D8FB0; }

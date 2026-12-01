@@ -9,7 +9,7 @@ import { IS_ADMIN, IS_DEMO, $, load, save } from './store.js';
 import { initCamera, clampCam, zoomButtons } from './camera.js';
 import { initInput } from './input.js';
 import { initBoostersUI, setMode, erase } from './boosters-ui.js';
-import { initScreens, showMenu, showLevels, hideScreens } from './screens.js';
+import { initScreens, showMenu, showLevels, hideScreens, isNewbie } from './screens.js';
 import { initStreakUI } from './streak-ui.js';
 import { initTasksUI, tasksOnEvent } from './tasks-ui.js';
 import { weekOf, eventOf, eventLevel, eventWin } from './events.js';
@@ -733,7 +733,7 @@ if (IS_DEMO) {
   import('./admin.js').then((m) => m.initAdmin({ st, startLevel, tap, findFree, analyze, errorCount: () => jsErrors }));
 } else {
   startLevel(progress);
-  showMenu();
+  if (!isNewbie()) showMenu(); // новичок — сразу в уровень (MENU.newbieLevels)
   applyLang();
   runSplash();
 }
