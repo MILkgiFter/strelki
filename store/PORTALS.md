@@ -60,6 +60,20 @@ Tap an arrow and it slides out in the direction its head points, if nothing is i
 
 Проверка локально: `npx vite preview --mode crazy --port 4174` → SDK в режиме local (вместо рекламы — заглушка).
 
+### Повторная заявка (после отказа 01.12 «overall quality»)
+Отклонённую игру обновить нельзя — только новая заявка «Submit a game». Что изменилось с 30.11: сразу в игру без меню, ПК-раскладка, сердце на ур. 2, без проигрыша на ур. 1–3, тема «Авто» с неоновыми уровнями, финал с заливкой силуэта, след стрелок.
+Материалы перегенерированы в неоне (`make-portal-art.py`: обложки с котом из `comeback-neon-clean.mp4`, скриншоты живой игры 1–3 — уровень 60, сердце, финал; видео из `comeback-neon-clean.mp4`). Нужны оба сервера: `npx vite preview --mode crazy --port 4174` и `npm run dev`.
+Описание (EN):
+```
+Arrows Escape is a calm logic puzzle where every board hides a picture. Each arrow is a little snake that slides out only the way its head points, and only if the path is clear. Find the right order, clear the board — and the arrows light up into a picture: a heart, a cat, a turtle, Big Ben and many more.
+
+• The picture comes alive: at the end of every level the finished image glows in color
+• Neon levels: giant pictures light up in neon
+• 200 levels, from 4 arrows to boards with 200+ arrows (zoom with the mouse wheel)
+• Learn without losing: the first levels forgive mistakes
+• Daily level, weekly events and an album of collected pictures
+```
+
 Рекламные видео Яндекса (9:16 или 16:9, до 20 шт.): без упоминаний Google Play — `store/portals/promo-iq-heart-ru|en.mp4` (ролик «IQ-сердце», концовка с QR заменена кадрами из `iq-heart-clean.mp4`).
 
 ---

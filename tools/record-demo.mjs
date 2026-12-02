@@ -29,13 +29,18 @@ const SERIES = {
       en: { band: ['FINALLY a puzzle ad', 'where he actually WINS 😭'], hook: 'Another stupid puzzle ad 🙄', hold: ['hold on… ✋', 'let him cook 🍳'], end: ['HE ACTUALLY DID IT 😭', 'real gameplay, no fake'], cover: ['FINALLY HE WINS 😭', 'a puzzle ad that isn’t fake', 'IQ 250 👑'] },
     },
   },
+  // тот же камбэк в неоне — видео-превью для порталов (tools/make-portal-art.py); theme — тема игры на записи
+  'comeback-neon': { query: '?demo=14&iq&comeback&shape=cat', theme: 'neon', comeback: null },
   'iq-bolt': { query: '?demo=11&iq&early&shape=lightning', hook: { ru: ['СПОРИМ, ОШИБЁШЬСЯ? ⚡', 'смотри до конца'], en: ['BET YOU’D FAIL TOO ⚡', 'watch till the end'] } },
 };
 const ARG = process.argv[2];
 const ALL_SERIES = ARG === '--series';
 const ONLY_CAPTIONS = ARG === '--captions';
 const NAME = ONLY_CAPTIONS ? process.argv[3] || 'iq-heart' : SERIES[ARG] ? ARG : process.argv[3] || 'iq-heart';
+// comeback: null — взять тексты камбэка у comeback-cat
+if (SERIES['comeback-neon']) SERIES['comeback-neon'].comeback = SERIES['comeback-cat'].comeback;
 const COMEBACK = !!SERIES[NAME]?.comeback;
+const THEME_ID = SERIES[NAME]?.theme || '';
 const QUERY = (!ONLY_CAPTIONS && ARG && !SERIES[ARG] && ARG) || SERIES[NAME]?.query || '?demo&iq&shape=lovely';
 const URL_ = `http://127.0.0.1:${VITE_PORT}/` + QUERY;
 const EARLY = /[?&]early\b/.test(QUERY);
@@ -378,6 +383,8 @@ async function main() {
     const c = await cdp(await pageTarget());
     await c.send('Page.enable');
     if (!process.env.NO_AUDIO) await c.send('Page.addScriptToEvaluateOnNewDocument', { source: AUDIO_HOOK });
+    // тема на записи: выбрать и открыть до загрузки игры (чистый профиль браузера)
+    if (THEME_ID) await c.send('Page.addScriptToEvaluateOnNewDocument', { source: `try{localStorage.setItem('strelki.theme',${JSON.stringify(JSON.stringify(THEME_ID))});localStorage.setItem('strelki.allLooks','true')}catch(e){}` });
     await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: SCALE, mobile: true, screenWidth: W, screenHeight: H });
 
     let shot = null;
