@@ -117,6 +117,7 @@ export function hideScreens() {
 export const isNewbie = () => !IS_ADMIN && progress() <= MENU.newbieLevels;
 
 export function showMenu() {
+  portalGameplay(false); // в меню игра не идёт (портал)
   st.loseAt = 0; // поражение не должно всплыть поверх меню
   st.winAt = 0; // и окно победы после финала
   $('finale').hidden = true;

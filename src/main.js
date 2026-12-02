@@ -180,6 +180,8 @@ function startLevel(n, daily = false, ev = null) {
   $('finale').hidden = true;
   closeOverlay();
   hideScreens();
+  // портал: «игра идёт» сразу, как уровень на экране (CrazyGames меряет загрузку до gameplayStart; в меню — stop)
+  portalGameplay(true);
   zoomButtons();
   $('toast').hidden = true;
   $('tutorial').textContent = st.tutorial;
