@@ -1,5 +1,4 @@
 // Экраны и настройки вида: меню, выбор уровня, альбом, тема (светлая / неон за ★), режим для дальтоников.
-import { Capacitor } from '@capacitor/core';
 import { MENU, COLORS, THEMES, THEME, COLORBLIND, SKINS, COLLECTIONS, SHOP } from './config.js';
 import { collectionsStatus, claimCollection } from './collections.js';
 import { grantSet } from './boosters.js';
@@ -20,23 +19,40 @@ let progress = () => 1;
 let bestStars = () => ({});
 
 // ---------- оформление: тема, скин стрелок, режим для дальтоников (п. 12.3) ----------
-// в браузере (сайт, порталы) стартовая тема — THEME.webDefault и она открыта сразу; в приложении — light
-const DEFAULT_THEME = Capacitor.isNativePlatform() ? 'light' : THEME.webDefault;
-let theme = DEFAULT_THEME;
+// theme — выбор игрока ('auto' по умолчанию: светлая, а уровни из THEME.auto — неоновые); applied — тема на экране
+let theme = 'auto';
+let applied = THEME.auto.base;
 let skin = 'normal';
 let colorblind = false;
-const isOpen = (item) => IS_ADMIN || item.id === DEFAULT_THEME || load(SHOP.allLooksKey, false) === true || totalStars() >= item.stars;
+// неон на 24 часа за рекламу (спецпредложение после неонового уровня)
+const trialOn = () => Number(load(THEME.trialKey, 0)) > Date.now();
+const isOpen = (item) =>
+  IS_ADMIN || item.id === 'auto' || (item.id === THEME.auto.on && trialOn()) || load(SHOP.allLooksKey, false) === true || totalStars() >= item.stars;
 const themeItem = (id) => THEME.list.find((x) => x.id === id);
 const skinItem = (id) => SKINS.list.find((x) => x.id === id);
+export const autoNeonLevel = (n, tag) => THEME.auto.levels.includes(n) || THEME.auto.tags.includes(tag);
+function effectiveTheme() {
+  if (theme !== 'auto') return theme;
+  if (trialOn()) return THEME.auto.on;
+  return st && autoNeonLevel(st.level, st.tag) ? THEME.auto.on : THEME.auto.base;
+}
+// main.js — при старте уровня: в «Авто» тема зависит от уровня
+export const refreshTheme = () => applyTheme(effectiveTheme());
+// сейчас неоновый уровень «Авто», а неон у игрока не открыт — можно предложить
+export const neonOfferable = () => theme === 'auto' && applied === THEME.auto.on && !isOpen(themeItem(THEME.auto.on));
+export function startNeonTrial() {
+  save(THEME.trialKey, Date.now() + THEME.trialHours * 3600e3);
+  updateThemeButton();
+}
 function loadTheme() {
-  const th = themeItem(load(THEME.key, DEFAULT_THEME));
-  theme = th && isOpen(th) ? th.id : DEFAULT_THEME;
+  const th = themeItem(load(THEME.key, 'auto'));
+  theme = th && isOpen(th) ? th.id : 'auto';
   const sk = skinItem(load(SKINS.key, 'normal'));
   skin = sk && isOpen(sk) ? sk.id : 'normal';
   colorblind = load(COLORBLIND.key, false) === true;
 }
 export function applyTheme(name) {
-  theme = name;
+  applied = name;
   const th = THEMES[name];
   Object.assign(COLORS, th, { snake: [...th.snake] });
   COLORS.patterns = colorblind;
@@ -59,19 +75,23 @@ export function updateThemeButton() {
 function looksCard(kind, item) {
   const open = isOpen(item);
   const sel = kind === 'theme' ? theme === item.id : skin === item.id;
+  const auto = kind === 'theme' && item.id === 'auto';
   const b = document.createElement('button');
   b.className = 'look' + (sel ? ' on' : '') + (open ? '' : ' locked');
   b.dataset.kind = kind;
   b.dataset.id = item.id;
-  const th = kind === 'theme' ? THEMES[item.id] : THEMES[theme];
-  const cols = th.snake.slice(0, 3);
+  // «Авто» — превью пополам: светлая и неоновая
+  const th = auto ? THEMES[THEME.auto.base] : kind === 'theme' ? THEMES[item.id] : THEMES[applied];
+  const on = THEMES[THEME.auto.on];
+  const cols = auto ? [th.snake[0], on.snake[1], th.snake[2]] : th.snake.slice(0, 3);
   const sk = kind === 'skin' ? item : skinItem(skin);
   const w = 6 * sk.width;
   const lines = cols
     .map((c, i) => `<line x1="10" y1="${12 + i * 12}" x2="70" y2="${12 + i * 12}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>` +
       (sk.hollow ? `<line x1="10" y1="${12 + i * 12}" x2="70" y2="${12 + i * 12}" stroke="${th.bg}" stroke-width="${w * sk.hollow}" stroke-linecap="round"/>` : ''))
     .join('');
-  b.innerHTML = `<svg viewBox="0 0 80 48" class="look-prev" style="background:${th.bg}">${lines}</svg>
+  const bg = auto ? `linear-gradient(90deg, ${th.bg} 50%, ${on.bg} 50%)` : th.bg;
+  b.innerHTML = `<svg viewBox="0 0 80 48" class="look-prev" style="background:${bg}">${lines}</svg>
     <span class="look-name">${t((kind === 'theme' ? 'theme_' : 'skin_') + item.id)}</span>
     <span class="look-note">${sel ? '✓' : open ? '' : '🔒 ' + item.stars + ' ★'}</span>`;
   return b;
@@ -214,7 +234,7 @@ export function showLevels() {
 export function initScreens(api) {
   ({ st, startLevel, startDaily, closeOverlay, closeCoach, dailyDoneToday, totalStars, progress, bestStars, boost, saveBoost, updateHud } = api);
   loadTheme();
-  applyTheme(theme);
+  refreshTheme();
 
   $('theme-btn').addEventListener('click', () => {
     unlock();
@@ -241,7 +261,7 @@ export function initScreens(api) {
       skin = item.id;
       save(SKINS.key, skin);
     }
-    applyTheme(theme);
+    refreshTheme();
     renderLooks();
     updateThemeButton();
   });
@@ -252,7 +272,7 @@ export function initScreens(api) {
     sfx.click();
     colorblind = !colorblind;
     save(COLORBLIND.key, colorblind);
-    applyTheme(theme);
+    applyTheme(applied);
     if (!$('looks').hidden) renderLooks();
     toast(t(colorblind ? 'cbOn' : 'cbOff'));
   });

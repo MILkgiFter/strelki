@@ -86,6 +86,12 @@ export default {
     looksThemes: 'Chủ đề',
     looksSkins: 'Mũi tên',
     looksLocked: (n) => `Mở ở ${n} ★`,
+    theme_auto: 'Tự động',
+    // спецпредложение после неонового уровня «Авто» (offer-ui.js maybeNeonOffer)
+    neonOfferTitle: 'Thích giao diện neon? ✨',
+    neonOfferWatch: '▶ Neon trong 24 giờ',
+    neonOfferBuy: (p) => `Mọi giao diện mãi mãi · ${p}`,
+    neonTrialOn: 'Đã bật neon trong 24 giờ ✨',
     theme_light: 'Sáng',
     theme_sunset: 'Hoàng hôn',
     theme_neon: 'Neon',

@@ -86,6 +86,12 @@ export default {
     looksThemes: '테마',
     looksSkins: '화살표',
     looksLocked: (n) => `${n} ★에 해제`,
+    theme_auto: '자동',
+    // спецпредложение после неонового уровня «Авто» (offer-ui.js maybeNeonOffer)
+    neonOfferTitle: '네온이 마음에 드나요? ✨',
+    neonOfferWatch: '▶ 24시간 네온',
+    neonOfferBuy: (p) => `모든 테마 영구 · ${p}`,
+    neonTrialOn: '24시간 동안 네온이 켜졌어요 ✨',
     theme_light: '라이트',
     theme_sunset: '노을',
     theme_neon: '네온',

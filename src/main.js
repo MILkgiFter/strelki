@@ -9,7 +9,7 @@ import { IS_ADMIN, IS_DEMO, $, load, save } from './store.js';
 import { initCamera, clampCam, zoomButtons } from './camera.js';
 import { initInput } from './input.js';
 import { initBoostersUI, setMode, erase } from './boosters-ui.js';
-import { initScreens, showMenu, showLevels, hideScreens, isNewbie } from './screens.js';
+import { initScreens, showMenu, showLevels, hideScreens, isNewbie, refreshTheme } from './screens.js';
 import { initStreakUI } from './streak-ui.js';
 import { initTasksUI, tasksOnEvent } from './tasks-ui.js';
 import { weekOf, eventOf, eventLevel, eventWin } from './events.js';
@@ -18,7 +18,7 @@ import { initAds, adsReady, showRewarded, betweenLevels } from './ads.js';
 import { PORTAL, portalLang, portalReady, portalGameplay, portalHappy } from './portal.js';
 import { initShopUI } from './shop-ui.js';
 import { initTutorial, startTutorial, tutorialFrame, tutorialFlew, tutorialBlocked } from './tutorial.js';
-import { maybeOfferAfterAd, previewOffer } from './offer-ui.js';
+import { maybeOfferAfterAd, maybeNeonOffer, previewOffer, previewNeonOffer } from './offer-ui.js';
 import { initGrowth, maybeAskReview, maybeAskNotify } from './growth.js';
 import { initAnalytics, track } from './analytics.js';
 
@@ -176,6 +176,7 @@ function startLevel(n, daily = false, ev = null) {
   st.full = st.list; // вся картинка — для финала
   st.bumps.clear();
   st.pops.clear();
+  refreshTheme(); // тема «Авто»: неоновые уровни (THEME.auto)
   $('finale').hidden = true;
   closeOverlay();
   hideScreens();
@@ -378,17 +379,26 @@ function showWin(stars, prev) {
     const ev = currentEvent().s;
     const next = () => (wasEvWeek === ev.week && !ev.finished ? startEvent(ev.done) : startLevel(wasDaily ? progress : doneLevel + 1));
     // после показанной рекламы иногда (редко) — спецпредложение «навсегда без рекламы»; уровень — после закрытия окна
-    betweenLevels(st.daily ? 0 : doneLevel)
-      .catch(() => false)
-      .then((shown) => {
-        let offered = false;
-        try {
-          offered = shown && maybeOfferAfterAd(next);
-        } catch {
-          /* окно не открылось — просто дальше */
-        }
-        if (!offered) next(); // ровно один переход: либо сразу, либо после закрытия окна
-      });
+    const proceed = () =>
+      betweenLevels(st.daily ? 0 : doneLevel)
+        .catch(() => false)
+        .then((shown) => {
+          let offered = false;
+          try {
+            offered = shown && maybeOfferAfterAd(next);
+          } catch {
+            /* окно не открылось — просто дальше */
+          }
+          if (!offered) next(); // ровно один переход: либо сразу, либо после закрытия окна
+        });
+    // после неонового уровня «Авто» иногда — «неон на 24 часа» за рекламу / все оформления (вместо рекламы между уровнями)
+    let neon = false;
+    try {
+      neon = maybeNeonOffer(next);
+    } catch {
+      /* окно не открылось — обычный путь */
+    }
+    if (!neon) proceed();
   }, stars);
   const icons = { hint: '🔍', eraser: '🧽', life: '♥' };
   const got = st.winGot || [];
@@ -486,6 +496,7 @@ initInput(st, canvas, (p) => (st.mode === 'erase' ? erase(p) : tap(p)));
 initBoostersUI({ st, boost, saveBoost, updateHud });
 initTutorial(st);
 if (IS_ADMIN) window.__offer = previewOffer; // админка: посмотреть окно спецпредложения на сайте
+if (IS_ADMIN) window.__neonOffer = previewNeonOffer; // и окно «неон на 24 часа»
 initStreakUI({ boost: () => boost, saveBoost, updateHud });
 initTasksUI({ boost: () => boost, saveBoost, updateHud });
 initEventsUI({ startEvent });

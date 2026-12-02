@@ -86,6 +86,12 @@ export default {
     looksThemes: 'Tema',
     looksSkins: 'Panah',
     looksLocked: (n) => `Terbuka di ${n} ★`,
+    theme_auto: 'Otomatis',
+    // спецпредложение после неонового уровня «Авто» (offer-ui.js maybeNeonOffer)
+    neonOfferTitle: 'Suka tampilan neon? ✨',
+    neonOfferWatch: '▶ Neon selama 24 jam',
+    neonOfferBuy: (p) => `Semua tampilan selamanya · ${p}`,
+    neonTrialOn: 'Neon aktif selama 24 jam ✨',
     theme_light: 'Terang',
     theme_sunset: 'Senja',
     theme_neon: 'Neon',

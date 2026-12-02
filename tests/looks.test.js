@@ -8,6 +8,8 @@ describe('оформление: темы и скины', () => {
     for (const lang of ['ru', 'en']) {
       setLang(lang);
       for (const { id } of THEME.list) {
+        expect(typeof t('theme_' + id), id).toBe('string');
+        if (id === 'auto') continue; // «Авто» — не палитра, а чередование base/on
         expect(THEMES[id], id).toBeTruthy();
         expect(THEMES[id].snake.length, id).toBeGreaterThanOrEqual(PALETTE_SIZE);
         expect(typeof t('theme_' + id), id).toBe('string');
@@ -18,10 +20,17 @@ describe('оформление: темы и скины', () => {
   });
 
   it('первая тема и первый скин бесплатны, цены растут', () => {
-    for (const list of [THEME.list, SKINS.list]) {
+    for (const list of [THEME.list.filter((x) => x.id !== 'auto'), SKINS.list]) {
       expect(list[0].stars).toBe(0);
       for (let i = 1; i < list.length; i++) expect(list[i].stars).toBeGreaterThan(list[i - 1].stars);
     }
+  });
+
+  it('«Авто» чередует существующие темы, неон — среди них', () => {
+    expect(THEME.list[0].id).toBe('auto');
+    expect(THEMES[THEME.auto.base]).toBeTruthy();
+    expect(THEMES[THEME.auto.on]).toBeTruthy();
+    expect(THEME.list.some((x) => x.id === THEME.auto.on)).toBe(true);
   });
 
   it('скин задаёт толщину, «трубка» — полую середину меньше толщины', () => {

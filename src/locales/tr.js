@@ -86,6 +86,12 @@ export default {
     looksThemes: 'Tema',
     looksSkins: 'Oklar',
     looksLocked: (n) => `${n} ★ ile açılır`,
+    theme_auto: 'Otomatik',
+    // спецпредложение после неонового уровня «Авто» (offer-ui.js maybeNeonOffer)
+    neonOfferTitle: 'Neonu beğendin mi? ✨',
+    neonOfferWatch: '▶ 24 saat neon',
+    neonOfferBuy: (p) => `Tüm görünümler sonsuza dek · ${p}`,
+    neonTrialOn: 'Neon 24 saatliğine açık ✨',
     theme_light: 'Açık',
     theme_sunset: 'Gün batımı',
     theme_neon: 'Neon',

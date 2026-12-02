@@ -86,6 +86,12 @@ export default {
     looksThemes: 'テーマ',
     looksSkins: '矢印',
     looksLocked: (n) => `${n} ★で解放`,
+    theme_auto: 'オート',
+    // спецпредложение после неонового уровня «Авто» (offer-ui.js maybeNeonOffer)
+    neonOfferTitle: 'ネオンは気に入った？✨',
+    neonOfferWatch: '▶ 24時間ネオン',
+    neonOfferBuy: (p) => `すべての見た目を永久に · ${p}`,
+    neonTrialOn: 'ネオンを24時間オンにしました ✨',
     theme_light: 'ライト',
     theme_sunset: 'サンセット',
     theme_neon: 'ネオン',

@@ -86,6 +86,12 @@ export default {
     looksThemes: 'थीम',
     looksSkins: 'तीर',
     looksLocked: (n) => `${n} ★ पर खुलेगा`,
+    theme_auto: 'ऑटो',
+    // спецпредложение после неонового уровня «Авто» (offer-ui.js maybeNeonOffer)
+    neonOfferTitle: 'नियॉन पसंद आया? ✨',
+    neonOfferWatch: '▶ 24 घंटे के लिए नियॉन',
+    neonOfferBuy: (p) => `सभी लुक हमेशा के लिए · ${p}`,
+    neonTrialOn: 'नियॉन 24 घंटे के लिए चालू ✨',
     theme_light: 'हल्की',
     theme_sunset: 'सूर्यास्त',
     theme_neon: 'नियॉन',

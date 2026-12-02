@@ -86,6 +86,12 @@ export default {
     looksThemes: 'Tema',
     looksSkins: 'Setas',
     looksLocked: (n) => `Abre com ${n} ★`,
+    theme_auto: 'Auto',
+    // спецпредложение после неонового уровня «Авто» (offer-ui.js maybeNeonOffer)
+    neonOfferTitle: 'Curtiu o neon? ✨',
+    neonOfferWatch: '▶ Neon por 24 horas',
+    neonOfferBuy: (p) => `Todos os visuais para sempre · ${p}`,
+    neonTrialOn: 'Neon ativado por 24 horas ✨',
     theme_light: 'Claro',
     theme_sunset: 'Pôr do sol',
     theme_neon: 'Neon',

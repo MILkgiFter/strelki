@@ -86,6 +86,12 @@ export default {
     looksThemes: '主题',
     looksSkins: '箭头',
     looksLocked: (n) => `${n} ★ 解锁`,
+    theme_auto: '自动',
+    // спецпредложение после неонового уровня «Авто» (offer-ui.js maybeNeonOffer)
+    neonOfferTitle: '喜欢霓虹风格吗？✨',
+    neonOfferWatch: '▶ 霓虹 24 小时',
+    neonOfferBuy: (p) => `所有外观永久解锁 · ${p}`,
+    neonTrialOn: '霓虹已开启 24 小时 ✨',
     theme_light: '明亮',
     theme_sunset: '日落',
     theme_neon: '霓虹',
