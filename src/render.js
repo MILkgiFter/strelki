@@ -219,6 +219,65 @@ function drawPuff(ctx, L, f, now, color, w) {
 }
 
 // Фон уровня: силуэт фигуры (скруглённые клетки сливаются в одно пятно) и точки в центрах клеток.
+// След за улетающей стрелкой: участок её пути за хвостом (ANIM.trailCells клеток), гаснет к началу; в тёмных темах светится
+function drawTrail(ctx, L, P, s, color, lw, alpha) {
+  const a = Math.max(0, s - ANIM.trailCells);
+  if (s - a < 0.3 || alpha <= 0) return;
+  const pts = windowAt(P, a, s - a + 1).map(([x, y]) => [L.x + (x + 0.5) * L.cell, L.y + (y + 0.5) * L.cell]);
+  if (pts.length < 2) return;
+  const [x0, y0] = pts[0];
+  const [x1, y1] = pts[pts.length - 1];
+  const grad = ctx.createLinearGradient(x0, y0, x1, y1);
+  grad.addColorStop(0, color + '00');
+  grad.addColorStop(1, color);
+  ctx.save();
+  ctx.globalAlpha = alpha * ANIM.trailAlpha;
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = lw * ANIM.trailWidth;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (COLORS.glow) {
+    ctx.shadowColor = color;
+    ctx.shadowBlur = lw * COLORS.glow * 3;
+  }
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// Силуэт фигуры одним цветом COLORS.finaleFill (финал уровня) — тот же размер и отступ, что у фона
+let silCache = { key: '', canvas: null };
+function silhouette(ctx, st, L) {
+  const cell = L.base.cell;
+  const pad = cell * LAYOUT.backing;
+  const cw = L.base.bw + pad * 2;
+  const ch = L.base.bh + pad * 2;
+  if (!(cw >= 1 && ch >= 1)) return null;
+  const dens = Math.min((ctx.getTransform().a || 1) * Math.ceil(L.zoom * 2) / 2, CAMERA.maxTexture / cw, CAMERA.maxTexture / ch);
+  const key = `${st.level}|${st.w}x${st.h}|${cell.toFixed(3)}|${dens.toFixed(2)}|${COLORS.finaleFill}`;
+  if (silCache.key !== key) {
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil(cw * dens);
+    cv.height = Math.ceil(ch * dens);
+    const g = cv.getContext('2d');
+    g.scale(dens, dens);
+    g.fillStyle = COLORS.finaleFill;
+    g.beginPath();
+    const r = Math.min(pad * 2, cell * 0.5);
+    // пустые клетки внутри фигуры (убраны из маски) заливаем тоже, если вокруг ≥3 клеток фигуры — без «дырок»
+    const m = (x, y) => x >= 0 && y >= 0 && x < st.w && y < st.h && (!st.mask || !!st.mask[y * st.w + x]);
+    const side = (x, y) => m(x - 1, y) + m(x + 1, y) + m(x, y - 1) + m(x, y + 1);
+    const inside = (x, y) => m(x, y) || side(x, y) >= 3 || side(x, y) + m(x - 1, y - 1) + m(x + 1, y - 1) + m(x - 1, y + 1) + m(x + 1, y + 1) >= 5;
+    for (let y = 0; y < st.h; y++)
+      for (let x = 0; x < st.w; x++) if (inside(x, y)) g.roundRect(x * cell, y * cell, cell + pad * 2, cell + pad * 2, r);
+    g.fill();
+    silCache = { key, canvas: cv };
+  }
+  return { canvas: silCache.canvas, pad, cw, ch };
+}
+
 // Точки под змейками не видны (линия проходит через центр), поэтому фон от хода игры не зависит.
 let bgCache = { key: '', canvas: null };
 // Холст строится в масштабе «всё поле видно» (L.base), с плотностью под текущее приближение
@@ -391,6 +450,21 @@ export function render(ctx, w, h, st, now) {
       const bg = background(ctx, st, L);
       if (bg) ctx.drawImage(bg.canvas, L.x - bg.pad * L.zoom, L.y - bg.pad * L.zoom, bg.cw * L.zoom, bg.ch * L.zoom);
     }
+    // финал: силуэт фигуры заливается цветом (и светится в тёмных темах) под стрелками
+    if (st.finaleT0) {
+      const k = Math.max(0, Math.min(1, (now - st.finaleT0 - ANIM.finaleFillDelayMs) / ANIM.finaleFillMs));
+      const fill = k > 0 && silhouette(ctx, st, L);
+      if (fill) {
+        ctx.save();
+        ctx.globalAlpha = k * COLORS.finaleAlpha;
+        if (COLORS.finaleGlow) {
+          ctx.shadowColor = COLORS.finaleFill;
+          ctx.shadowBlur = COLORS.finaleGlow * k;
+        }
+        ctx.drawImage(fill.canvas, L.x - fill.pad * L.zoom, L.y - fill.pad * L.zoom, fill.cw * L.zoom, fill.ch * L.zoom);
+        ctx.restore();
+      }
+    }
     drawStones(ctx, L, st, now);
 
     // пока горит подсказка, остальные змейки приглушены
@@ -465,7 +539,9 @@ export function render(ctx, w, h, st, now) {
       const s = ((now - f.t0) / 1000) * f.speed;
       const alpha = Math.max(0, 1 - Math.max(0, s - f.toEdge) / ANIM.flyFadeCells);
       if (alpha <= 0) continue;
-      const fp = windowAt(trajectory(p, st.w, s + 1), s, p.len);
+      const P = trajectory(p, st.w, s + 1);
+      drawTrail(ctx, L, P, s, color, lw, alpha);
+      const fp = windowAt(P, s, p.len);
       drawSnake(ctx, L, fp, p.dir, color, lw, alpha);
       drawBadge(ctx, L, fp, p, null, color, alpha);
     }

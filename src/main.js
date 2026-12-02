@@ -153,6 +153,7 @@ function startLevel(n, daily = false, ev = null) {
     tag,
     list: pieces(grid), // змейки на поле (чтобы не собирать их из сетки каждый кадр)
     winAt: 0, // когда показать окно победы (после финала с фигурой)
+    finaleT0: 0, // начало финала — заливка силуэта (render.js)
     daily,
     ev,
     press: null,
@@ -349,7 +350,7 @@ function win() {
   const name = shapeName(st.shape);
   if (name) {
     const now = performance.now();
-    Object.assign(st, { list: st.full, bornT: now, cam: { z: 1, ox: 0, oy: 0 }, hint: null, press: null, tutorial: name });
+    Object.assign(st, { list: st.full, bornT: now, finaleT0: now, cam: { z: 1, ox: 0, oy: 0 }, hint: null, press: null, tutorial: name });
     st.bumps.clear();
     st.pops.clear();
     zoomButtons();

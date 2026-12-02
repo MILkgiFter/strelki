@@ -56,10 +56,10 @@ async function main() {
       await c.send('Emulation.setDeviceMetricsOverride', { width: j.w, height: j.h, deviceScaleFactor: j.scale || 1, mobile, screenWidth: j.w, screenHeight: j.h });
       await c.send('Page.navigate', { url: j.url });
       await sleep(j.waitMs || 3500); // уровень появляется анимацией — ждём по-настоящему
-      // steps: [{ "js": "document.querySelector('#play').click()", "ms": 1500 }] — действия перед снимком
+      // steps: [{ "js": "document.querySelector('#play').click()", "ms": 1500, "await": false }] — действия перед снимком
       for (const s of j.steps || []) {
-        await c.send('Runtime.evaluate', { expression: s.js });
-        await sleep(s.ms || 1000);
+        await c.send('Runtime.evaluate', { expression: s.js, awaitPromise: !!s.await }); // await: дождаться промиса (условие в игре)
+        await sleep(s.ms ?? 1000);
       }
       const { data } = await c.send('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync(j.out, Buffer.from(data, 'base64'));

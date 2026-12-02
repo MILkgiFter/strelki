@@ -1,4 +1,5 @@
 // Экраны и настройки вида: меню, выбор уровня, альбом, тема (светлая / неон за ★), режим для дальтоников.
+import { Capacitor } from '@capacitor/core';
 import { MENU, COLORS, THEMES, THEME, COLORBLIND, SKINS, COLLECTIONS, SHOP } from './config.js';
 import { collectionsStatus, claimCollection } from './collections.js';
 import { grantSet } from './boosters.js';
@@ -19,15 +20,17 @@ let progress = () => 1;
 let bestStars = () => ({});
 
 // ---------- оформление: тема, скин стрелок, режим для дальтоников (п. 12.3) ----------
-let theme = 'light';
+// в браузере (сайт, порталы) стартовая тема — THEME.webDefault и она открыта сразу; в приложении — light
+const DEFAULT_THEME = Capacitor.isNativePlatform() ? 'light' : THEME.webDefault;
+let theme = DEFAULT_THEME;
 let skin = 'normal';
 let colorblind = false;
-const isOpen = (item) => IS_ADMIN || load(SHOP.allLooksKey, false) === true || totalStars() >= item.stars;
+const isOpen = (item) => IS_ADMIN || item.id === DEFAULT_THEME || load(SHOP.allLooksKey, false) === true || totalStars() >= item.stars;
 const themeItem = (id) => THEME.list.find((x) => x.id === id);
 const skinItem = (id) => SKINS.list.find((x) => x.id === id);
 function loadTheme() {
-  const th = themeItem(load(THEME.key, 'light'));
-  theme = th && isOpen(th) ? th.id : 'light';
+  const th = themeItem(load(THEME.key, DEFAULT_THEME));
+  theme = th && isOpen(th) ? th.id : DEFAULT_THEME;
   const sk = skinItem(load(SKINS.key, 'normal'));
   skin = sk && isOpen(sk) ? sk.id : 'normal';
   colorblind = load(COLORBLIND.key, false) === true;
